@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   ApiKeyRecord,
-  getStoredKeyHashes,
   getWorkspaceState,
   saveWorkspaceState,
   toPublicApiKeys,
@@ -16,18 +15,18 @@ import {
 
 export async function GET(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(req, state.api_keys, "admin");
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
   return NextResponse.json({ api_keys: toPublicApiKeys(state.api_keys) });
 }
 
 export async function POST(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(req, state.api_keys, "admin");
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
 
   try {
@@ -82,9 +81,9 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(req, state.api_keys, "admin");
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
 
   const id = sanitizeString(req.nextUrl.searchParams.get("id"), MAX_SHORT_LENGTH);

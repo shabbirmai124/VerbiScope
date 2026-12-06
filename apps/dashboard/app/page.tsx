@@ -396,8 +396,8 @@ export default function Home() {
           <button className="profile-btn" onClick={() => setActive("Settings")}>
             <span className="profile-avatar">SM</span>
             <span className="profile-copy">
-              <b>Shabbir Mia</b>
-              <small>shabbir@northstar.ai</small>
+              <b>Md Shabbir Mia</b>
+              <small>shabbirmia520@gmail.com</small>
             </span>
             <MoreHorizontal size={16} />
           </button>
@@ -441,7 +441,7 @@ export default function Home() {
               ) : null}
             </button>
             <button className="help-link" onClick={() => setActive("Reports")}>
-              <CircleHelp size={16} /> Architecture
+              <CircleHelp size={16} /> Audit reports
             </button>
             <span className="top-avatar">SM</span>
           </div>
@@ -1069,10 +1069,10 @@ export default function Home() {
           )}
 
           <footer className="footer">
-            <span>© 2026 VerbiScope</span>
+            <span>© 2026 VerbiScope · Md Shabbir Mia</span>
             <div>
               <button onClick={() => setActive("Reports")}>
-                Architecture &amp; Docs
+                Audit reports
               </button>
               <button onClick={() => setActive("Compare")}>
                 Prompt Compare

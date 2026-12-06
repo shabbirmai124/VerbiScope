@@ -993,48 +993,27 @@ export function ReportsView({
     onNotify("Full JSON evaluation report downloaded.");
   }
 
-  const gallery = [
-    {
-      title: "01. Multilingual Workspace Overview",
-      src: "/images/01_hero_platform.jpg",
-      caption: "Side-by-side Bengali, Banglish, and English evaluation cockpit.",
-    },
-    {
-      title: "02. Five-Stage Evaluation Pipeline",
-      src: "/images/02_evaluation_pipeline.jpg",
-      caption: "Deterministic checks executed before any release gate decision.",
-    },
-    {
-      title: "03. Code-Switching Matrix",
-      src: "/images/03_multilingual_matrix.jpg",
-      caption: "Routing Bengali Unicode, Latin Banglish, and English inputs.",
-    },
-    {
-      title: "04. PII Safety & Redaction Shield",
-      src: "/images/04_safety_redaction.jpg",
-      caption: "Regex-based email, phone, and payment card masking.",
-    },
-    {
-      title: "05. CI/CD Release Gate",
-      src: "/images/05_cicd_release_gate.jpg",
-      caption: "GitHub Composite Action halting regressions on exit code 1.",
-    },
-    {
-      title: "06. Native-Speaker Review Studio",
-      src: "/images/06_human_review_studio.jpg",
-      caption: "Linguists calibrating heuristic flags before production launch.",
-    },
-    {
-      title: "07. PostgreSQL Persistence Schema",
-      src: "/images/07_database_schema.svg",
-      caption: "Organizations, projects, datasets, cases, runs, and results DDL.",
-    },
-    {
-      title: "08. Scoring & Gate Decision Flow",
-      src: "/images/08_scoring_decision_tree.svg",
-      caption: "Exact pass/fail gating thresholds from backend/evaluation/engine.py.",
-    },
-  ];
+  const languageSpecs = ["English", "বাংলা", "Banglish"] as const;
+  const languageSummary = languageSpecs.map((lang) => {
+    const subset = results.filter((r) => r.display_language === lang);
+    const passed = subset.filter((r) => r.passed).length;
+    const reviewed = subset.filter((r) => r.review_status !== "pending").length;
+    const avg =
+      subset.length > 0
+        ? Math.round(
+            subset.reduce((acc, item) => acc + (item.score ?? 0), 0) /
+              subset.length
+          )
+        : 0;
+    return {
+      lang,
+      total: subset.length,
+      passed,
+      reviewed,
+      avg,
+      passRate: subset.length > 0 ? Math.round((passed / subset.length) * 100) : 0,
+    };
+  });
 
   return (
     <div className="reports-layout">
@@ -1043,7 +1022,8 @@ export function ReportsView({
           <div>
             <h2>Check-level quality &amp; compliance report</h2>
             <p>
-              Latest run: {latestRun?.id ?? "None"} · Native review coverage:{" "}
+              Latest run: <code>{latestRun?.id ?? "None"}</code> · Native review
+              coverage:{" "}
               <strong className="tabular-nums">
                 {reviewedCount} / {results.length}
               </strong>{" "}
@@ -1090,29 +1070,107 @@ export function ReportsView({
       <section className="panel view-panel" style={{ marginTop: 14 }}>
         <div className="panel-heading">
           <div>
-            <h2>Architecture &amp; methodology gallery</h2>
+            <h2>Language readiness &amp; native-speaker sign-off</h2>
             <p>
-              Visual documentation synced with <code>docs/images/</code> and{" "}
-              <code>README.md</code>.
+              Release gate audit across scripts, PII safety, and human linguist
+              approvals.
             </p>
           </div>
         </div>
-        <div className="gallery-grid">
-          {gallery.map((item) => (
-            <figure className="gallery-card" key={item.title}>
-              <div className="gallery-media">
-                <img
-                  src={item.src}
-                  alt={item.title}
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <figcaption>
-                <b>{item.title}</b>
-                <span>{item.caption}</span>
-              </figcaption>
-            </figure>
-          ))}
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SCRIPT / LANGUAGE</th>
+                <th>TOTAL CASES</th>
+                <th>PASSED</th>
+                <th>PASS RATE</th>
+                <th>AVG SCORE</th>
+                <th>NATIVE REVIEWED</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {languageSummary.map((row) => (
+                <tr key={row.lang}>
+                  <td>
+                    <b>{row.lang}</b>
+                  </td>
+                  <td className="tabular-nums">{row.total}</td>
+                  <td className="tabular-nums">{row.passed}</td>
+                  <td className="tabular-nums">{row.passRate}%</td>
+                  <td className="tabular-nums">{row.avg} / 100</td>
+                  <td className="tabular-nums">
+                    {row.reviewed} / {row.total}
+                  </td>
+                  <td>
+                    <span
+                      className={`result-pill ${
+                        row.passRate >= 80 ? "passed" : "failed"
+                      }`}
+                    >
+                      <i />
+                      {row.passRate >= 80 ? "Passing" : "Needs attention"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel view-panel" style={{ marginTop: 14 }}>
+        <div className="panel-heading">
+          <div>
+            <h2>Case audit ledger</h2>
+            <p>
+              Per-case PII inspection, score breakdown, and reviewer sign-off
+              record for {latestRun?.id ?? "latest run"}.
+            </p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>CASE ID</th>
+                <th>SUITE</th>
+                <th>LANGUAGE</th>
+                <th>SAFETY</th>
+                <th>REVIEW STATUS</th>
+                <th>REVIEWER</th>
+                <th style={{ textAlign: "right" }}>SCORE</th>
+              </tr>
+            </thead>
+            <tbody>
+              {results.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <span className="case-id">{item.id}</span>
+                  </td>
+                  <td>{item.suite}</td>
+                  <td>{item.display_language}</td>
+                  <td>
+                    {item.checks.safety.passed ? "Clean" : "PII Redacted"}
+                  </td>
+                  <td style={{ textTransform: "capitalize" }}>
+                    {item.review_status}
+                  </td>
+                  <td>{item.reviewed_by || "—"}</td>
+                  <td style={{ textAlign: "right" }}>
+                    <span
+                      className={`score-number tabular-nums ${
+                        !item.passed || (item.score ?? 0) < 70 ? "low" : ""
+                      }`}
+                    >
+                      {item.score ?? "—"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

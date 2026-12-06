@@ -27,9 +27,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(req, state.api_keys, "admin");
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
 
   try {
@@ -93,9 +93,9 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(req, state.api_keys, "admin");
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
 
   try {

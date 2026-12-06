@@ -4,8 +4,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from backend.api.routes.evaluations import router as evaluations_router
 
-app = FastAPI(title="VerbiScope API", version="0.1.0",
-              description="Language-aware, explainable chatbot quality evaluations.")
+app = FastAPI(
+    title="VerbiScope API",
+    version="0.1.0",
+    description="Language-aware, explainable chatbot quality evaluations.",
+    contact={"name": "Md Shabbir Mia", "email": "shabbirmia520@gmail.com"},
+)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"],
                    allow_credentials=True, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 app.include_router(evaluations_router)

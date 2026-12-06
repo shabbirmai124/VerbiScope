@@ -1,7 +1,7 @@
 # VerbiScope
 
 **Test every language before you ship.**  
-**Created and Engineered by Md Shabbir Mia**
+**Created and Engineered by Md Shabbir Mia** ([shabbirmia520@gmail.com](mailto:shabbirmia520@gmail.com))
 
 VerbiScope is a full-stack, security-hardened multilingual AI quality evaluation platform built to catch language drift, broken code-switching, grounding gaps, and personal-data leaks in customer-support chatbots before prompt or model changes reach production.
 
@@ -87,7 +87,7 @@ VerbiScope includes full security hardening across both the frontend/API layer a
 
 1. **Constant-Time Bearer Authentication & Hashed API Keys**:
    - External `/api/v1/*` requests authenticate via `Authorization: Bearer <token>` compared in constant time using SHA-256 digests (`crypto.timingSafeEqual` in `apps/dashboard/lib/security.ts` and `hmac.compare_digest` in `backend/api/auth/security.py`).
-   - API keys issued in Settings store only a SHA-256 `key_hash` on the server and strip hashes before serializing workspace responses (`toPublicApiKeys`).
+   - API keys issued in Settings store only a SHA-256 `key_hash` on the server, strip hashes before serializing responses (`toPublicApiKeys`), and enforce least-privilege RBAC scopes (`evaluations:write` tokens cannot manage projects, suites, or keys—returning `HTTP 403`).
    - Same-origin browser requests are verified via `Host` / `Origin` / `Sec-Fetch-Site` validation; cross-origin unauthenticated requests return `401`.
 2. **Command Injection & Prototype Pollution Prevention**:
    - `integrations/github-action/action.yml` passes workflow inputs through `env:` variables (`INPUT_DATASET`, `INPUT_RESPONSES`, `INPUT_THRESHOLD`) with double-quoted shell arguments—eliminating inline shell interpolation.
@@ -98,8 +98,8 @@ VerbiScope includes full security hardening across both the frontend/API layer a
    - `cli/main.py` and `backend/providers/compatible.py` enforce `http`/`https` URL validation, strict JSON `dict[str, str]` validation for `--responses`, and require `MODEL_API_KEY` for remote providers.
 5. **Defensive HTTP Headers & Git Hygiene**:
    - `apps/dashboard/next.config.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `X-DNS-Prefetch-Control: off`.
-   - `.gitignore` excludes `.env*`, private keys, `node_modules/`, `.next/`, `.venv/`, and local runtime state before pushing to GitHub.
-   - `.github/workflows/ci.yml` runs automated linting, builds, and tests with least-privilege `permissions: contents: read`.
+   - `.gitignore` excludes `.env*`, private keys, `node_modules/`, `.next/`, `.venv/`, `.aistudio/`, `public/assets/`, and local runtime state before pushing to GitHub.
+   - `.github/workflows/ci.yml` runs automated linting, unit/security tests, and builds with least-privilege `permissions: contents: read`.
 
 ---
 
@@ -111,7 +111,7 @@ VerbiScope includes full security hardening across both the frontend/API layer a
   - **Test Suites**: Manage Bengali, Banglish, and English datasets hydrated from `datasets/`, add new test cases, toggle `native_reviewed` status, export JSON suites, and trigger evaluations directly.
   - **Evaluations**: Run full batch evaluations with healthy simulation, Banglish drift simulation, or custom JSON response maps; inspect run history and drill into every case.
   - **Compare**: Diff any two evaluation runs side-by-side across languages and individual cases.
-  - **Reports**: View check-level compliance pass rates, native-speaker review coverage, export CSV/JSON reports, and browse the visual architecture gallery.
+  - **Reports**: View check-level compliance pass rates, per-language readiness breakdowns, native-speaker review audit ledger, and export CSV/JSON reports.
   - **Settings**: Generate and revoke scoped workspace API keys (`evaluations:write`, `admin`) and copy ready-to-run `curl`, Python SDK, and GitHub Action snippets.
 
 ---
@@ -149,7 +149,7 @@ Every directory and file in the repository is documented below:
 | `apps/dashboard/components/types.ts` | Shared TypeScript interfaces for projects, suites, cases, runs, checks, API keys, and workspace state. |
 | `apps/dashboard/components/CaseDrawer.tsx` | Slide-over inspection drawer displaying all 5 metric breakdowns, redacted response, error feedback, and native-speaker review submission form. |
 | `apps/dashboard/components/Modals.tsx` | Interactive modals for creating projects, creating test suites, adding cases, running quick 5-check evaluations with inline validation/error handling, and viewing API connection info. |
-| `apps/dashboard/components/WorkspaceViews.tsx` | Dedicated view components for Projects, Test Suites, Batch Evaluations, Prompt Compare, Reports & Architecture Gallery, and Settings/API Keys. |
+| `apps/dashboard/components/WorkspaceViews.tsx` | Dedicated view components for Projects, Test Suites, Batch Evaluations, Prompt Compare, Reports & Audit Ledger, and Settings/API Keys. |
 | `apps/dashboard/lib/evaluation-engine.ts` | Deterministic TypeScript evaluation engine implementing language detection, code-switching, punctuation-aware lexical accuracy, evidence grounding, and card-first PII redaction. |
 | `apps/dashboard/lib/security.ts` | Server-side constant-time Bearer auth, same-origin CSRF validation, SHA-256 key hashing, prototype-pollution guards, and payload bounds. |
 | `apps/dashboard/lib/store.ts` | Persistent workspace state manager seeded from `datasets/` JSON files with hashed API keys, public serializers, and batch run orchestration. |
@@ -165,7 +165,6 @@ Every directory and file in the repository is documented below:
 | `apps/dashboard/app/api/v1/reviews/route.ts` | `POST /api/v1/reviews` — Records human/native-speaker approval or revision flags on evaluation results. |
 | `apps/dashboard/app/api/v1/compare/route.ts` | `POST /api/v1/compare` — Computes per-language pass/score deltas and case-by-case diffs between two runs. |
 | `apps/dashboard/app/api/v1/api-keys/route.ts` | `GET`, `POST`, `DELETE /api/v1/api-keys` — Generates hashed and revokes scoped workspace API keys. |
-| `apps/dashboard/public/images/*` | Public static copies of all visual diagrams served by Next.js in the Reports view. |
 
 ### FastAPI Backend & Evaluation Engine (`backend/`)
 | File | Purpose |
@@ -303,6 +302,6 @@ python -m pytest -q
 
 ---
 
-## Credits
+## Credits & Contact
 
-Designed, engineered, secured, and documented by **Md Shabbir Mia**.
+Designed, engineered, secured, and documented by **Md Shabbir Mia** ([shabbirmia520@gmail.com](mailto:shabbirmia520@gmail.com)).

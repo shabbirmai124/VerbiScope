@@ -49,43 +49,68 @@ export function isSameOriginBrowserRequest(req: NextRequest): boolean {
   return false;
 }
 
+export type ApiKeyScope = "evaluations:write" | "admin";
+
+export interface StoredKeyIdentity {
+  id?: string;
+  key_hash?: string;
+  scope: ApiKeyScope;
+}
+
 export function verifyApiAuth(
   req: NextRequest,
-  storedKeyHashes: string[]
-): { authorized: boolean; reason?: string } {
+  storedKeys: Array<string | StoredKeyIdentity>,
+  requiredScope: ApiKeyScope = "evaluations:write"
+): { authorized: boolean; status?: 401 | 403; reason?: string; scope?: ApiKeyScope } {
   const authHeader = req.headers.get("authorization") ?? "";
   const envKey = (process.env.VERBISCOPE_API_KEY ?? "").trim();
+
+  const normalizedKeys: StoredKeyIdentity[] = storedKeys
+    .map((entry) =>
+      typeof entry === "string"
+        ? { key_hash: entry, scope: "admin" as ApiKeyScope }
+        : entry
+    )
+    .filter((entry) => Boolean(entry.key_hash));
 
   if (authHeader.startsWith("Bearer ")) {
     const candidate = authHeader.slice("Bearer ".length).trim();
     if (!candidate) {
-      return { authorized: false, reason: "Empty bearer API key." };
+      return { authorized: false, status: 401, reason: "Empty bearer API key." };
     }
     const candidateHash = hashApiKey(candidate);
     if (envKey && constantTimeEqualHex(candidateHash, hashApiKey(envKey))) {
-      return { authorized: true };
+      return { authorized: true, scope: "admin" };
     }
-    for (const storedHash of storedKeyHashes) {
-      if (storedHash && constantTimeEqualHex(candidateHash, storedHash)) {
-        return { authorized: true };
+    for (const stored of normalizedKeys) {
+      if (stored.key_hash && constantTimeEqualHex(candidateHash, stored.key_hash)) {
+        if (requiredScope === "admin" && stored.scope !== "admin") {
+          return {
+            authorized: false,
+            status: 403,
+            reason: "Insufficient API key scope (admin scope required).",
+          };
+        }
+        return { authorized: true, scope: stored.scope };
       }
     }
-    return { authorized: false, reason: "Invalid bearer API key." };
+    return { authorized: false, status: 401, reason: "Invalid bearer API key." };
   }
 
   // Allow verified same-origin browser UI requests unless strict token enforcement is forced
   const requireStrictExternal =
     (process.env.VERBISCOPE_REQUIRE_AUTH ?? "false").toLowerCase() === "true";
   if (!requireStrictExternal && isSameOriginBrowserRequest(req)) {
-    return { authorized: true };
+    return { authorized: true, scope: "admin" };
   }
 
-  if (!envKey && storedKeyHashes.length === 0 && isSameOriginBrowserRequest(req)) {
-    return { authorized: true };
+  if (!envKey && normalizedKeys.length === 0 && isSameOriginBrowserRequest(req)) {
+    return { authorized: true, scope: "admin" };
   }
 
   return {
     authorized: false,
+    status: 401,
     reason: "Authorization header or same-origin workspace session required.",
   };
 }

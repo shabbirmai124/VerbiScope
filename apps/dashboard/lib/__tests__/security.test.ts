@@ -104,4 +104,32 @@ describe("VerbiScope Security & Input Validation", () => {
     });
     expect(verifyApiAuth(sameOriginReq, [storedHash]).authorized).toBe(true);
   });
+
+  test("enforces evaluations:write vs admin scopes on protected operations", () => {
+    const evalSecret = "vs_live_eval_only";
+    const adminSecret = "vs_live_admin_only";
+    const keys = [
+      { key_hash: hashApiKey(evalSecret), scope: "evaluations:write" as const },
+      { key_hash: hashApiKey(adminSecret), scope: "admin" as const },
+    ];
+
+    const evalReq = new NextRequest("http://localhost:3000/api/v1/api-keys", {
+      headers: {
+        host: "localhost:3000",
+        authorization: `Bearer ${evalSecret}`,
+      },
+    });
+    expect(verifyApiAuth(evalReq, keys, "evaluations:write").authorized).toBe(true);
+    const denied = verifyApiAuth(evalReq, keys, "admin");
+    expect(denied.authorized).toBe(false);
+    expect(denied.status).toBe(403);
+
+    const adminReq = new NextRequest("http://localhost:3000/api/v1/api-keys", {
+      headers: {
+        host: "localhost:3000",
+        authorization: `Bearer ${adminSecret}`,
+      },
+    });
+    expect(verifyApiAuth(adminReq, keys, "admin").authorized).toBe(true);
+  });
 });

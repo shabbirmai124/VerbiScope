@@ -17,7 +17,7 @@ export function CaseDrawer({
   onClose,
   onReviewSubmitted,
 }: CaseDrawerProps) {
-  const [reviewer, setReviewer] = useState(item.reviewed_by || "Shabbir Mia");
+  const [reviewer, setReviewer] = useState(item.reviewed_by || "Md Shabbir Mia");
   const [notes, setNotes] = useState(item.review_notes || "");
   const [submitting, setSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState("");

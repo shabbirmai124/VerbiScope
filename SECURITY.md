@@ -1,6 +1,6 @@
 # Security Policy
 
-**Maintainer:** Md Shabbir Mia  
+**Maintainer:** Md Shabbir Mia ([shabbirmia520@gmail.com](mailto:shabbirmia520@gmail.com))  
 **Project:** VerbiScope — Multilingual AI Quality & Release-Gate Platform
 
 ---
@@ -14,7 +14,7 @@ VerbiScope is engineered with defense-in-depth safeguards across the Next.js wor
 - **Constant-Time Bearer Token Verification**:
   - Python FastAPI (`backend/api/auth/security.py`) uses `hmac.compare_digest` over SHA-256 digests.
   - Next.js API routes (`apps/dashboard/lib/security.ts`) use `crypto.timingSafeEqual` over SHA-256 digests.
-- **Hashed Workspace API Keys**: Keys issued via `POST /api/v1/api-keys` store only their SHA-256 digest (`key_hash`) in server state and strip `key_hash` from all API responses (`toPublicApiKeys`).
+- **Hashed Workspace API Keys & Scoped RBAC**: Keys issued via `POST /api/v1/api-keys` store only their SHA-256 digest (`key_hash`) in server state and strip `key_hash` from all API responses (`toPublicApiKeys`). Administrative mutations (`POST/DELETE /api/v1/api-keys`, `POST/PATCH /api/v1/projects`, `POST/PATCH /api/v1/datasets`) enforce `admin` scope and reject `evaluations:write` tokens with `HTTP 403`.
 - **Same-Origin Browser Enforcement**: Cross-origin requests to `/api/v1/*` without a valid Bearer token are rejected with `HTTP 401`, and `Sec-Fetch-Site` / `Origin` headers are validated against the active host.
 
 ### 2. Input Validation & Injection Prevention
@@ -35,4 +35,4 @@ VerbiScope is engineered with defense-in-depth safeguards across the Next.js wor
 If you discover a security issue in VerbiScope:
 1. **Do not open a public GitHub issue** with exploit payloads or credentials.
 2. Rotate any affected `VERBISCOPE_API_KEY` or `MODEL_API_KEY` immediately.
-3. Contact **Md Shabbir Mia** directly via repository private security advisories with reproduction steps and affected file paths.
+3. Contact **Md Shabbir Mia** directly at **shabbirmia520@gmail.com** or via repository private security advisories with reproduction steps and affected file paths.

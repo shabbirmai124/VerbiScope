@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "verbiscope-sdk"
 version = "0.1.0"
 description = "Python client for VerbiScope evaluations"
+authors = [{ name = "Md Shabbir Mia", email = "shabbirmia520@gmail.com" }]
 requires-python = ">=3.11"
 dependencies = ["httpx>=0.27,<1"]
 

@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   title: "VerbiScope — Multilingual AI Quality & Release Gates",
   description:
     "Evaluate Bengali, Banglish, and English chatbot quality before shipping prompt or model updates.",
+  authors: [{ name: "Md Shabbir Mia" }],
 };
 
 export default function RootLayout({
