@@ -28,9 +28,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const languages: Array<"English" | "বাংলা" | "Banglish"> = [
+    const languages: Array<"English" | "বাংলা" | "हिन्दी" | "اردو" | "Banglish"> = [
       "English",
       "বাংলা",
+      "हिन्दी",
+      "اردو",
       "Banglish",
     ];
 

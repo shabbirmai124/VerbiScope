@@ -8,6 +8,14 @@ def test_detects_banglish():
     assert detect_language("amar অর্ডার kothay") == "banglish"
 
 
+def test_detects_urdu():
+    assert detect_language("میرا پارسل ابھی تک نہیں پہنچا") == "urdu"
+
+
+def test_detects_hindi():
+    assert detect_language("मेरा पार्सल अभी तक नहीं पहुंचा") == "hindi"
+
+
 def test_catches_english_reply_to_banglish():
     result = evaluate_language("amar parcel koi?", "Your parcel is on its way.")
     assert result["passed"] is False

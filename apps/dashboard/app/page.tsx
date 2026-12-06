@@ -86,7 +86,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"All" | "Passed" | "Failed">("All");
   const [langFilter, setLangFilter] = useState<
-    "All languages" | "Banglish" | "বাংলা" | "English"
+    "All languages" | "Banglish" | "বাংলা" | "हिन्दी" | "اردو" | "English"
   >("All languages");
   const [page, setPage] = useState(1);
   const [selectedCase, setSelectedCase] = useState<{
@@ -208,12 +208,14 @@ export default function Home() {
     cases.length > 0 ? Math.round((passedCount / cases.length) * 100) : 0;
   const avgScore = latestRun?.average_score ?? 0;
   const runCount = periodRuns.length;
-  const languageCount = new Set(cases.map((c) => c.display_language)).size || 3;
+  const languageCount = new Set(cases.map((c) => c.display_language)).size || 5;
 
   const languageBreakdown = useMemo(() => {
     const specs = [
       { name: "English", tag: "EN", color: "blue" },
       { name: "বাংলা", tag: "BN", color: "green" },
+      { name: "हिन्दी", tag: "HI", color: "rose" },
+      { name: "اردو", tag: "UR", color: "teal" },
       { name: "Banglish", tag: "BN+EN", color: "orange" },
     ] as const;
 
@@ -458,7 +460,7 @@ export default function Home() {
               <h1>{active}</h1>
               <p className="subtitle">
                 {active === "Overview"
-                  ? "Evaluate Bengali, Banglish, and English chatbot quality before shipping prompt or model updates."
+                  ? "Evaluate Bengali, English, Hindi, Urdu, and Banglish chatbot quality before shipping prompt or model updates."
                   : `${active} configuration and audit records for ${
                       activeProject?.name ?? "VerbiScope"
                     }.`}
@@ -698,7 +700,7 @@ export default function Home() {
                     <small>scripts</small>
                   </div>
                   <div className="metric-foot">
-                    <span>বাংলা · English · Banglish</span>
+                    <span>বাংলা · English · हिन्दी · اردو · Banglish</span>
                   </div>
                 </article>
               </div>
@@ -772,9 +774,11 @@ export default function Home() {
                         }}
                       >
                         <option value="All languages">All languages</option>
-                        <option value="Banglish">Banglish</option>
-                        <option value="বাংলা">বাংলা</option>
+                        <option value="বাংলা">বাংলা (Bengali)</option>
                         <option value="English">English</option>
+                        <option value="हिन्दी">हिन्दी (Hindi)</option>
+                        <option value="اردو">اردو (Urdu)</option>
+                        <option value="Banglish">Banglish</option>
                       </select>
                     </div>
                   </div>
@@ -812,6 +816,10 @@ export default function Home() {
                                 className={`language-tag ${
                                   item.display_language === "বাংলা"
                                     ? "bn"
+                                    : item.display_language === "हिन्दी"
+                                    ? "hi"
+                                    : item.display_language === "اردو"
+                                    ? "ur"
                                     : item.display_language === "Banglish"
                                     ? "mix"
                                     : "en"

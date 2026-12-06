@@ -5,6 +5,7 @@ import {
   getStoredKeyHashes,
   getWorkspaceState,
 } from "@/lib/store";
+import { detectLanguage } from "@/lib/evaluation-engine";
 import {
   MAX_SHORT_LENGTH,
   sanitizeEvaluationCases,
@@ -48,12 +49,25 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      cases = sanitizedCases.map((c) => ({
-        ...c,
-        suite: c.suite ?? suite.name,
-        language: "Banglish",
-        native_reviewed: false,
-      }));
+      cases = sanitizedCases.map((c) => {
+        const detected = detectLanguage(c.input);
+        const displayLang =
+          detected === "bengali"
+            ? ("বাংলা" as const)
+            : detected === "hindi"
+            ? ("हिन्दी" as const)
+            : detected === "urdu"
+            ? ("اردو" as const)
+            : detected === "banglish"
+            ? ("Banglish" as const)
+            : ("English" as const);
+        return {
+          ...c,
+          suite: c.suite ?? suite.name,
+          language: displayLang,
+          native_reviewed: false,
+        };
+      });
     }
 
     let responses: Record<string, string>;

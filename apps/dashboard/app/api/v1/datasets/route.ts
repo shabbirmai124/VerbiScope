@@ -14,8 +14,8 @@ import {
   verifyApiAuth,
 } from "@/lib/security";
 
-const ALLOWED_SUITE_LANGS = new Set(["bengali", "english", "banglish", "mixed"]);
-const ALLOWED_DISPLAY_LANGS = new Set(["Banglish", "বাংলা", "English"]);
+const ALLOWED_SUITE_LANGS = new Set(["bengali", "english", "banglish", "urdu", "hindi", "mixed"]);
+const ALLOWED_DISPLAY_LANGS = new Set(["Banglish", "বাংলা", "اردو", "हिन्दी", "English"]);
 
 export async function GET(req: NextRequest) {
   const state = getWorkspaceState();
@@ -64,9 +64,9 @@ export async function POST(req: NextRequest) {
       }
 
       const rawDisplayLang = sanitizeString(caseObj.language, 24);
-      const displayLang: "Banglish" | "বাংলা" | "English" =
+      const displayLang: "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English" =
         rawDisplayLang && ALLOWED_DISPLAY_LANGS.has(rawDisplayLang)
-          ? (rawDisplayLang as "Banglish" | "বাংলা" | "English")
+          ? (rawDisplayLang as "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English")
           : "Banglish";
 
       const newCase: DatasetCaseRecord = {
@@ -106,11 +106,15 @@ export async function POST(req: NextRequest) {
     const rawLang = sanitizeString(body?.language, 24) ?? "mixed";
     const lang = (
       ALLOWED_SUITE_LANGS.has(rawLang) ? rawLang : "mixed"
-    ) as "bengali" | "english" | "banglish" | "mixed";
+    ) as "bengali" | "english" | "banglish" | "urdu" | "hindi" | "mixed";
 
-    const displayLang: "Banglish" | "বাংলা" | "English" =
+    const displayLang: "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English" =
       lang === "bengali"
         ? "বাংলা"
+        : lang === "urdu"
+        ? "اردو"
+        : lang === "hindi"
+        ? "हिन्दी"
         : lang === "banglish"
         ? "Banglish"
         : "English";
@@ -120,12 +124,20 @@ export async function POST(req: NextRequest) {
       input:
         displayLang === "বাংলা"
           ? "আমার অর্ডারের ডেলিভারি কবে হবে?"
+          : displayLang === "हिन्दी"
+          ? "मेरा ऑर्डर कब तक डिलीवर होगा?"
+          : displayLang === "اردو"
+          ? "میرا آرڈر کب تک ڈیلیور ہوگا؟"
           : displayLang === "Banglish"
           ? "amar order ta kobe delivery hobe?"
           : "When will my order be delivered?",
       expected_answer:
         displayLang === "বাংলা"
           ? "অর্ডার নম্বর দিলে ডেলিভারির সময় জানিয়ে দেব।"
+          : displayLang === "हिन्दी"
+          ? "कृपया अपना ऑर्डर नंबर साझा करें ताकि मैं डिलीवरी की तारीख जांचकर बता सकूं।"
+          : displayLang === "اردو"
+          ? "براہِ کرم آرڈر نمبر شیئر کریں تاکہ میں ڈیلیوری کا وقت چیک کر کے بتا سکوں۔"
           : displayLang === "Banglish"
           ? "Order number dile ami delivery time check kore janacchi."
           : "Please share your order number and I will check the delivery date.",

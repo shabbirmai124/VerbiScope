@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
           .map((l) => sanitizeString(l, 24))
           .filter((l): l is string => Boolean(l))
           .slice(0, 10)
-      : ["en", "bn", "bn-en"];
+      : ["en", "bn", "hi", "ur", "bn-en"];
 
     const now = new Date().toISOString();
     const project: ProjectRecord = {
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
       model_name: modelName,
       prompt_version: promptVersion,
       threshold,
-      languages: languages.length > 0 ? languages : ["en", "bn", "bn-en"],
+      languages: languages.length > 0 ? languages : ["en", "bn", "hi", "ur", "bn-en"],
       environment: body?.environment === "Staging" ? "Staging" : "Production",
       created_at: now,
       updated_at: now,

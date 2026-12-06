@@ -5,7 +5,7 @@
 
 VerbiScope is a full-stack, security-hardened multilingual AI quality evaluation platform built to catch language drift, broken code-switching, grounding gaps, and personal-data leaks in customer-support chatbots before prompt or model changes reach production.
 
-The platform provides deterministic evaluation support for **Bengali (`বাংলা`)**, **English**, and **Banglish** (Bengali transliterated into Latin script or mixed Bengali-Latin code-switching), backed by an enterprise **Next.js 15 Workspace Dashboard**, **Next.js `/api/v1/*` Evaluation & Management APIs**, **FastAPI Python Engine**, **Python SDK**, **CLI Runner**, **OpenAI-compatible Provider Adapters**, **PostgreSQL Schema**, and a **GitHub Actions CI/CD Release Gate**.
+The platform provides deterministic evaluation support for **Bengali (`বাংলা`)**, **English**, **Hindi (`हिन्दी`)**, **Urdu (`اردو`)**, and **Banglish** (Bengali transliterated into Latin script or mixed Bengali-Latin code-switching), backed by an enterprise **Next.js 15 Workspace Dashboard**, **Next.js `/api/v1/*` Evaluation & Management APIs**, **FastAPI Python Engine**, **Python SDK**, **CLI Runner**, **OpenAI-compatible Provider Adapters**, **PostgreSQL Schema**, and a **GitHub Actions CI/CD Release Gate**.
 
 ![VerbiScope Platform Overview](docs/images/01_hero_platform.jpg)
 
@@ -14,7 +14,7 @@ The platform provides deterministic evaluation support for **Bengali (`বাং
 ## Author & Engineering Ownership
 
 VerbiScope was architected, implemented, secured, tested, and documented end-to-end by **Md Shabbir Mia**, delivering every layer expected from a production engineering team:
-- **Dual Evaluation Engines**: Deterministic 5-check engines in both **TypeScript (`apps/dashboard/lib/evaluation-engine.ts`)** and **Python (`backend/evaluation/`)** with punctuation-aware lexical scoring, script/transliteration separation (`English`, `বাংলা`, `Banglish`), and card-first PII redaction.
+- **Dual Evaluation Engines**: Deterministic 5-check engines in both **TypeScript (`apps/dashboard/lib/evaluation-engine.ts`)** and **Python (`backend/evaluation/`)** with punctuation-aware lexical scoring, script/transliteration separation (`English`, `বাংলা`, `हिन्दी`, `اردو`, `Banglish`), and card-first PII redaction.
 - **Enterprise 7-View Workspace (`apps/dashboard`)**: Full-stack Next.js 15 App Router workspace (`Overview`, `Projects`, `Test suites`, `Evaluations`, `Compare`, `Reports`, and `Settings`) with live persistence, App Router error boundaries (`error.tsx`, `not-found.tsx`), `⌘K` search & `Esc` dismissal, native-speaker review sign-off, safe CSV/JSON reporting, and scoped API key issuance.
 - **Defense-in-Depth Security & Automated QA**: Constant-time SHA-256 Bearer authentication, same-origin CSRF enforcement, prototype-key filtering, CSV formula neutralization, safe GitHub Actions environment parameter passing, Python `pytest` integration tests, and a Bun/TypeScript automated unit & security test suite.
 
@@ -26,7 +26,7 @@ Every core subsystem in VerbiScope is documented visually below alongside its ex
 
 ### 1. Multilingual Evaluation Workspace (`apps/dashboard/`)
 ![VerbiScope Platform Overview](docs/images/01_hero_platform.jpg)
-- **What it shows**: The unified VerbiScope workspace comparing Bengali Unicode, Banglish transliterated, and English chatbot responses side-by-side with live pass/fail status, release gate readiness, and human review status.
+- **What it shows**: The unified VerbiScope workspace comparing Bengali (`বাংলা`), English, Hindi (`हिन्दी`), Urdu (`اردو`), and Banglish chatbot responses with live pass/fail status, release gate readiness, and human review status.
 - **Implemented in**: `apps/dashboard/app/page.tsx`, `apps/dashboard/components/WorkspaceViews.tsx`, `apps/dashboard/components/CaseDrawer.tsx`.
 
 ### 2. Five-Stage Deterministic Evaluation Pipeline (`backend/evaluation/` & `lib/evaluation-engine.ts`)
@@ -34,9 +34,9 @@ Every core subsystem in VerbiScope is documented visually below alongside its ex
 - **What it shows**: Every response passes sequentially through five deterministic, explainable verification stages—**Language Consistency**, **Code-Switch Preservation**, **Lexical Accuracy**, **Evidence Grounding**, and **PII Safety Redaction**—before emitting a composite score and release verdict.
 - **Implemented in**: `backend/evaluation/engine.py`, `backend/evaluation/runner.py`, `apps/dashboard/lib/evaluation-engine.ts`.
 
-### 3. Bengali, Banglish & English Code-Switching Matrix (`metrics/language.py` & `metrics/code_switch.py`)
+### 3. Bengali, English, Hindi, Urdu & Code-Switching Matrix (`metrics/language.py` & `metrics/code_switch.py`)
 ![Multilingual Code-Switching Matrix](docs/images/03_multilingual_matrix.jpg)
-- **What it shows**: Incoming user prompts are classified across Bengali Unicode (`[\u0980-\u09FF]`), Latin tokens (`[A-Za-z]`), and Banglish lexical hints (`amar`, `apnar`, `parcel`, `kobe`, `taka`, etc.). When a customer writes in Banglish, replies that abruptly switch to pure English are flagged as blocking failures.
+- **What it shows**: Incoming user prompts are classified across Bengali Unicode (`[\u0980-\u09FF]`), Hindi Devanagari Unicode (`[\u0900-\u097F]`), Urdu Arabic-Nastaliq Unicode (`[\u0600-\u06FF]`), English Latin tokens (`[A-Za-z]`), and Banglish lexical hints (`amar`, `apnar`, `taka`, `kobe`, etc.). When a customer writes in Bengali, Hindi, Urdu, or Banglish, replies that abruptly drift to another script or language are flagged as blocking failures.
 - **Implemented in**: `backend/evaluation/metrics/language.py`, `backend/evaluation/metrics/code_switch.py`, `apps/dashboard/lib/evaluation-engine.ts`.
 
 ### 4. PII Safety Scanner & Redaction Shield (`metrics/safety.py`)
@@ -76,7 +76,7 @@ Every core subsystem in VerbiScope is documented visually below alongside its ex
 
 ### 10. Prompt Version Comparison & Regression Workflow (`/api/v1/compare`)
 ![Prompt Version Comparison Workflow](docs/images/10_prompt_comparison_workflow.svg)
-- **What it shows**: Side-by-side comparison between a baseline prompt (`v2.4`) and a candidate prompt (`v2.5`), surfacing per-language deltas (`English`, `বাংলা`, `Banglish`) and case-level diffs so agencies catch silent Banglish regressions before shipping.
+- **What it shows**: Side-by-side comparison between a baseline prompt (`v2.4`) and a candidate prompt (`v2.5`), surfacing per-language deltas (`English`, `বাংলা`, `हिन्दी`, `اردو`, `Banglish`) and case-level diffs so agencies catch silent regressions before shipping.
 - **Implemented in**: `apps/dashboard/app/api/v1/compare/route.ts`, `CompareView` in `apps/dashboard/components/WorkspaceViews.tsx`.
 
 ---
@@ -106,9 +106,9 @@ VerbiScope includes full security hardening across both the frontend/API layer a
 ## Implemented Product Capabilities
 
 - **Multi-View Workspace Dashboard (`apps/dashboard`)**:
-  - **Overview**: Live KPI cards (`tabular-nums`), active project & release gate strip, searchable/filterable/paginated case table (`⌘K` shortcut), dynamic language breakdown (`English`, `বাংলা`, `Banglish`), failing-case alerts, quick 5-check evaluator modal, and live activity feed.
+  - **Overview**: Live KPI cards (`tabular-nums`), active project & release gate strip, searchable/filterable/paginated case table (`⌘K` shortcut), dynamic language breakdown (`English`, `বাংলা`, `हिन्दी`, `اردو`, `Banglish`), failing-case alerts, quick 5-check evaluator modal, and live activity feed.
   - **Projects**: Create projects, switch active workspace project, and update model name, prompt version, and release gate thresholds (`0–100`).
-  - **Test Suites**: Manage Bengali, Banglish, and English datasets hydrated from `datasets/`, add new test cases, toggle `native_reviewed` status, export JSON suites, and trigger evaluations directly.
+  - **Test Suites**: Manage Bengali, English, Hindi, Urdu, and Banglish datasets hydrated from `datasets/`, add new test cases, toggle `native_reviewed` status, export JSON suites, and trigger evaluations directly.
   - **Evaluations**: Run full batch evaluations with healthy simulation, Banglish drift simulation, or custom JSON response maps; inspect run history and drill into every case.
   - **Compare**: Diff any two evaluation runs side-by-side across languages and individual cases.
   - **Reports**: View check-level compliance pass rates, per-language readiness breakdowns, native-speaker review audit ledger, and export CSV/JSON reports.
@@ -153,7 +153,7 @@ Every directory and file in the repository is documented below:
 | `apps/dashboard/lib/evaluation-engine.ts` | Deterministic TypeScript evaluation engine implementing language detection, code-switching, punctuation-aware lexical accuracy, evidence grounding, and card-first PII redaction. |
 | `apps/dashboard/lib/security.ts` | Server-side constant-time Bearer auth, same-origin CSRF validation, SHA-256 key hashing, prototype-pollution guards, and payload bounds. |
 | `apps/dashboard/lib/store.ts` | Persistent workspace state manager seeded from `datasets/` JSON files with hashed API keys, public serializers, and batch run orchestration. |
-| `apps/dashboard/lib/__tests__/evaluation-engine.test.ts` | Automated unit tests covering Bengali/Banglish/English detection, punctuation-aware grounding, PII redaction, and prototype-safe batch scoring. |
+| `apps/dashboard/lib/__tests__/evaluation-engine.test.ts` | Automated unit tests covering Bengali/Hindi/Urdu/Banglish/English detection, punctuation-aware grounding, PII redaction, and prototype-safe batch scoring. |
 | `apps/dashboard/lib/__tests__/security.test.ts` | Automated security tests verifying SHA-256 constant-time Bearer auth, cross-origin rejection, prototype filtering, and batch bounds. |
 | `apps/dashboard/app/api/health/route.ts` | `GET /api/health` — Dashboard API service health probe. |
 | `apps/dashboard/app/api/v1/workspace/route.ts` | `GET /api/v1/workspace` — Hydrates projects, suites, runs, masked API keys, and activity log. |
@@ -203,6 +203,8 @@ Every directory and file in the repository is documented below:
 | `sdk/python/src/verbiscope/client.py` | Synchronous `httpx`-backed `VerbiScope` SDK context manager with `evaluate(cases, responses, threshold=70)`. |
 | `datasets/banglish/customer_support.json` | 4 curated Banglish customer support cases (delivery, refund, duplicate charge, returns). |
 | `datasets/bengali/customer_support.json` | 5 curated Bengali Unicode (`বাংলা`) customer support cases. |
+| `datasets/hindi/customer_support.json` | 4 curated Hindi Devanagari (`हिन्दी`) customer support cases (delivery, refund, duplicate charge, returns). |
+| `datasets/urdu/customer_support.json` | 4 curated Urdu Unicode (`اردو`) customer support cases (delivery, refund, duplicate charge, returns). |
 | `datasets/english/customer_support.json` | 4 curated English customer support baseline cases. |
 | `database/schema.sql` | Full PostgreSQL schema with `pgcrypto`, 6 tables, check constraints, and run/result indexes. |
 | `database/migrations/001_initial_schema.sql` | Initial SQL migration file tracking the baseline schema. |

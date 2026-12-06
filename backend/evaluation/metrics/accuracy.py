@@ -3,7 +3,7 @@ from difflib import SequenceMatcher
 
 
 def _tokenize_words(text: str) -> set[str]:
-    cleaned = re.sub(r'[.,!?;:"\'()\[\]{}।—–-]', " ", text.casefold())
+    cleaned = re.sub(r'[.,!?;:"\'()\[\]{}।॥—–\-،۔؟]', " ", text.casefold())
     return {tok for tok in cleaned.split() if tok}
 
 

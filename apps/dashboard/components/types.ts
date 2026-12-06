@@ -46,7 +46,7 @@ export interface CheckSafety {
 export interface StoredCaseResult {
   id: string;
   case_id: string | null;
-  display_language: "Banglish" | "বাংলা" | "English";
+  display_language: "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English";
   language: string;
   input: string;
   response: string;
@@ -89,7 +89,7 @@ export interface DatasetCaseRecord {
   expected_answer?: string;
   evidence?: string | null;
   suite: string;
-  language: "Banglish" | "বাংলা" | "English";
+  language: "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English";
   native_reviewed: boolean;
 }
 
@@ -97,7 +97,7 @@ export interface DatasetSuiteRecord {
   id: string;
   project_id: string;
   name: string;
-  language: "bengali" | "english" | "banglish" | "mixed";
+  language: "bengali" | "english" | "banglish" | "urdu" | "hindi" | "mixed";
   native_reviewed: boolean;
   description: string;
   cases: DatasetCaseRecord[];

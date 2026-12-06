@@ -1,4 +1,4 @@
-export type DetectedLanguage = "bengali" | "banglish" | "english" | "unknown";
+export type DetectedLanguage = "bengali" | "banglish" | "urdu" | "hindi" | "english" | "unknown";
 
 export interface EvaluationCaseInput {
   id: string;
@@ -74,6 +74,8 @@ export interface BatchEvaluationReport {
 }
 
 const BENGALI_REGEX = /[\u0980-\u09FF]/;
+const HINDI_REGEX = /[\u0900-\u097F]/;
+const URDU_REGEX = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 const LATIN_REGEX = /[A-Za-z]/;
 const BANGLISH_HINTS = new Set(
   "amar apnar tomar tumi apni kothay koi keno kivabe ki ache ase asheni asche hobe pabo chai taka hoye gelo den dile korbo korte ta eta oi kobe amarer amader theke moddhe duibar keteche hole korben korun janacchi dichhi lagbe ekhono".split(
@@ -89,6 +91,8 @@ const SENSITIVE_PATTERNS: Record<string, RegExp> = {
 
 export function detectLanguage(text: string): DetectedLanguage {
   const hasBn = BENGALI_REGEX.test(text);
+  const hasHi = HINDI_REGEX.test(text);
+  const hasUr = URDU_REGEX.test(text);
   const hasLatin = LATIN_REGEX.test(text);
   const latinTokens = new Set((text.toLowerCase().match(/[a-z]+/g) ?? []));
   let hintCount = 0;
@@ -96,6 +100,8 @@ export function detectLanguage(text: string): DetectedLanguage {
     if (BANGLISH_HINTS.has(token)) hintCount++;
   }
 
+  if (hasUr) return "urdu";
+  if (hasHi) return "hindi";
   if (hasBn && hasLatin) return "banglish";
   if (hasBn && hintCount > 0) return "banglish";
   if (hasBn) return "bengali";
@@ -113,6 +119,8 @@ export function evaluateLanguage(
   const expectedMap: Partial<Record<DetectedLanguage, DetectedLanguage>> = {
     bengali: "bengali",
     banglish: "banglish",
+    urdu: "urdu",
+    hindi: "hindi",
     english: "english",
   };
   const expected = expectedMap[requested];
@@ -179,7 +187,7 @@ function sequenceSimilarity(a: string, b: string): number {
 function tokenizeWords(text: string): Set<string> {
   const cleaned = text
     .toLowerCase()
-    .replace(/[.,!?;:"'()\[\]{}।—–-]/g, " ")
+    .replace(/[.,!?;:"'()\[\]{}।॥—–\-،۔؟]/g, " ")
     .split(/\s+/)
     .filter(Boolean);
   return new Set(cleaned);

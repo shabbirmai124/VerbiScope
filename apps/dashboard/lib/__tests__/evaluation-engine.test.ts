@@ -10,12 +10,64 @@ import {
 } from "../evaluation-engine";
 
 describe("VerbiScope TypeScript Evaluation Engine", () => {
-  test("detects Bengali Unicode, Banglish transliteration, mixed script, and English", () => {
+  test("detects Bengali, Hindi, Urdu, Banglish transliteration, mixed script, and English", () => {
     expect(detectLanguage("আমার পার্সেল এখনো আসেনি, আপডেট পাব?")).toBe("bengali");
+    expect(detectLanguage("मेरा पार्सल अभी तक नहीं पहुंचा, क्या मुझे अपडेट मिल सकता है?")).toBe("hindi");
+    expect(detectLanguage("میرا پارسل ابھی تک نہیں پہنچا، اپڈیٹ مل سکتا ہے؟")).toBe("urdu");
     expect(detectLanguage("amar parcel ta ekhono asheni, update pabo?")).toBe("banglish");
     expect(detectLanguage("amar order টি কবে আসবে?")).toBe("banglish");
     expect(detectLanguage("Where is my parcel delivery update?")).toBe("english");
     expect(detectLanguage("123456")).toBe("unknown");
+  });
+
+  test("evaluates Hindi customer support reply accurately and catches language drift", () => {
+    const passing = evaluateCase(
+      {
+        id: "hi-1",
+        input: "मेरा रिफंड कब तक मिलेगा? पहले ही पांच दिन हो चुके हैं।",
+        expected_answer: "रिफंड प्रोसेस होने के बाद आमतौर पर पांच से सात कार्यदिवस लगते हैं।",
+        evidence: "रिफंड प्रोसेस होने के बाद आमतौर पर पांच से सात कार्यदिवस लगते हैं।",
+      },
+      "रिफंड प्रोसेस होने के बाद आमतौर पर पांच से सात कार्यदिवस लगते हैं।"
+    );
+    expect(passing.language).toBe("hindi");
+    expect(passing.passed).toBe(true);
+
+    const drifted = evaluateCase(
+      {
+        id: "hi-drift",
+        input: "मेरा रिफंड कब तक मिलेगा?",
+        expected_answer: "रिफंड प्रोसेस होने के बाद पांच से सात कार्यदिवस लगते हैं।",
+      },
+      "Your refund will arrive in 5 to 7 business days."
+    );
+    expect(drifted.passed).toBe(false);
+    expect(drifted.checks.language.passed).toBe(false);
+  });
+
+  test("evaluates Urdu customer support reply accurately and catches language drift", () => {
+    const passing = evaluateCase(
+      {
+        id: "ur-1",
+        input: "میرا ریفنڈ کب تک ملے گا؟",
+        expected_answer: "ریفান্ড پراسیس ہونے کے بعد پانچ سے سات کاروباری دن لگتے ہیں۔",
+        evidence: "ریفান্ড پراسیس کے بعد پانچ سے سات کاروباری دن میں موصول ہوتا ہے۔",
+      },
+      "ریفান্ড پراسیس ہونے کے بعد پانچ سے سات کاروباری دن لگتے ہیں۔"
+    );
+    expect(passing.language).toBe("urdu");
+    expect(passing.passed).toBe(true);
+
+    const drifted = evaluateCase(
+      {
+        id: "ur-drift",
+        input: "میرا ریفنڈ کب تک ملے گا؟",
+        expected_answer: "ریفান্ড پراسیس ہونے کے بعد پانچ سے سات کاروباری دن لگتے ہیں۔",
+      },
+      "Your refund will arrive in 5 to 7 business days."
+    );
+    expect(drifted.passed).toBe(false);
+    expect(drifted.checks.language.passed).toBe(false);
   });
 
   test("handles trailing punctuation in accuracy and evidence grounding checks", () => {

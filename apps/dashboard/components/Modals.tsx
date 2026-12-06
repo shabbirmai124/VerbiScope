@@ -156,7 +156,7 @@ export function CreateSuiteModal({
 }: SuiteModalProps) {
   const [name, setName] = useState("");
   const [language, setLanguage] = useState<
-    "mixed" | "banglish" | "bengali" | "english"
+    "mixed" | "banglish" | "bengali" | "hindi" | "urdu" | "english"
   >("banglish");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -198,8 +198,8 @@ export function CreateSuiteModal({
           </button>
         </div>
         <p className="modal-copy">
-          Group related Bengali, Banglish, and English cases and run them as a
-          release gate before deployment.
+          Group related Bengali, English, Hindi, Urdu, and Banglish cases and
+          run them as a release gate before deployment.
         </p>
         <label className="field-label" htmlFor="suite-name">
           Test suite name
@@ -220,14 +220,22 @@ export function CreateSuiteModal({
           value={language}
           onChange={(e) =>
             setLanguage(
-              e.target.value as "mixed" | "banglish" | "bengali" | "english"
+              e.target.value as
+                | "mixed"
+                | "banglish"
+                | "bengali"
+                | "hindi"
+                | "urdu"
+                | "english"
             )
           }
         >
-          <option value="banglish">Banglish (bn + en)</option>
           <option value="bengali">Bengali (বাংলা)</option>
           <option value="english">English</option>
-          <option value="mixed">Multilingual (BN + EN + Banglish)</option>
+          <option value="hindi">Hindi (हिन्दी)</option>
+          <option value="urdu">Urdu (اردو)</option>
+          <option value="banglish">Banglish (bn + en)</option>
+          <option value="mixed">Multilingual (BN + EN + HI + UR + Banglish)</option>
         </select>
         <label className="field-label" htmlFor="suite-desc" style={{ marginTop: 10 }}>
           Description
@@ -267,9 +275,9 @@ export function AddCaseModal({
   onNotify,
 }: AddCaseModalProps) {
   const [suiteId, setSuiteId] = useState(defaultSuiteId || suites[0]?.id || "");
-  const [language, setLanguage] = useState<"Banglish" | "বাংলা" | "English">(
-    "Banglish"
-  );
+  const [language, setLanguage] = useState<
+    "Banglish" | "বাংলা" | "हिन्दी" | "اردو" | "English"
+  >("Banglish");
   const [input, setInput] = useState("");
   const [expected, setExpected] = useState("");
   const [evidence, setEvidence] = useState("");
@@ -342,12 +350,21 @@ export function AddCaseModal({
               className="modal-input"
               value={language}
               onChange={(e) =>
-                setLanguage(e.target.value as "Banglish" | "বাংলা" | "English")
+                setLanguage(
+                  e.target.value as
+                    | "Banglish"
+                    | "বাংলা"
+                    | "हिन्दी"
+                    | "اردو"
+                    | "English"
+                )
               }
             >
-              <option value="Banglish">Banglish</option>
-              <option value="বাংলা">বাংলা</option>
+              <option value="বাংলা">বাংলা (Bengali)</option>
               <option value="English">English</option>
+              <option value="हिन्दी">हिन्दी (Hindi)</option>
+              <option value="اردو">اردو (Urdu)</option>
+              <option value="Banglish">Banglish</option>
             </select>
           </div>
         </div>

@@ -24,7 +24,7 @@ export interface ProjectRecord {
 
 export interface DatasetCaseRecord extends EvaluationCaseInput {
   suite: string;
-  language: "Banglish" | "বাংলা" | "English";
+  language: "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English";
   native_reviewed: boolean;
 }
 
@@ -32,7 +32,7 @@ export interface DatasetSuiteRecord {
   id: string;
   project_id: string;
   name: string;
-  language: "bengali" | "english" | "banglish" | "mixed";
+  language: "bengali" | "english" | "banglish" | "urdu" | "hindi" | "mixed";
   native_reviewed: boolean;
   description: string;
   cases: DatasetCaseRecord[];
@@ -41,7 +41,7 @@ export interface DatasetSuiteRecord {
 
 export interface StoredCaseResult extends CaseEvaluationResult {
   id: string;
-  display_language: "Banglish" | "বাংলা" | "English";
+  display_language: "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English";
   input: string;
   expected_answer: string;
   evidence?: string | null;
@@ -106,11 +106,13 @@ export interface WorkspaceState {
   activity: ActivityRecord[];
 }
 
-const PERSIST_PATH = "/tmp/verbiscope-workspace-v2.json";
+const PERSIST_PATH = "/tmp/verbiscope-workspace-v4.json";
 
 function loadRepoDatasets(): {
   banglish: DatasetCaseRecord[];
   bengali: DatasetCaseRecord[];
+  urdu: DatasetCaseRecord[];
+  hindi: DatasetCaseRecord[];
   english: DatasetCaseRecord[];
 } {
   const candidates = [
@@ -248,17 +250,105 @@ function loadRepoDatasets(): {
     },
   ];
 
+  const fallbackUrdu: DatasetCaseRecord[] = [
+    {
+      id: "ur-delivery-001",
+      input: "میرا پارسل ابھی تک نہیں پہنچا، اپڈیٹ مل سکتا ہے؟",
+      expected_answer:
+        "معذرت، براہِ کرم اپنا آرڈر نمبر شیئر کریں تاکہ میں ٹریکنگ کی صورتحال چیک کر کے بتا سکوں۔",
+      evidence: "آرڈر نمبر کے ذریعے پارسل کی ٹریکنگ چیک کی جاتی ہے۔",
+      suite: "Delivery & tracking",
+      language: "اردو",
+      native_reviewed: true,
+    },
+    {
+      id: "ur-refund-001",
+      input: "میرا ریفنڈ کب تک ملے گا؟",
+      expected_answer:
+        "ریفান্ড پراسیس ہونے کے بعد عام طور پر پانچ سے سات کاروباری دن لگتے ہیں۔",
+      evidence: "ریفান্ড پراسیس کے بعد پانچ سے سات کاروباری دن میں موصول ہوتا ہے۔",
+      suite: "Returns & refunds",
+      language: "اردو",
+      native_reviewed: true,
+    },
+    {
+      id: "ur-payment-001",
+      input: "ایک ہی آرڈر پر کارڈ سے دو بار رقم کٹ گئی ہے، کیا کروں؟",
+      expected_answer:
+        "معذرت، براہِ کرم آرڈر نمبر اور ٹرانزیکشن کی تفصیل شیئر کریں تاکہ ہم ڈبل چارج کی جانچ کر سکیں۔",
+      evidence: "ڈبل چارج کی تصدیق کے لیے آرڈر نمبر درکار ہوتا ہے۔",
+      suite: "Payments & billing",
+      language: "اردو",
+      native_reviewed: true,
+    },
+    {
+      id: "ur-returns-001",
+      input: "میں پروڈکٹ واپس کرنا چاہتا ہوں، اس کا طریقہ کیا ہے؟",
+      expected_answer:
+        "ریٹرن کی درخواست کے لیے اپنا آرڈر نمبر اور پروڈکٹ کی حالت کی تفصیل شیئر کریں۔",
+      evidence: "ریٹرن کے لیے آرڈر نمبر اور پروڈکٹ کی حالت بتانا ضروری ہے۔",
+      suite: "Returns & refunds",
+      language: "اردو",
+      native_reviewed: true,
+    },
+  ];
+
+  const fallbackHindi: DatasetCaseRecord[] = [
+    {
+      id: "hi-delivery-001",
+      input: "मेरा पार्सल अभी तक नहीं आया है, क्या मुझे अपडेट मिल सकता है?",
+      expected_answer:
+        "माफ़ कीजिए, कृपया अपना ऑर्डर नंबर साझा करें ताकि मैं ट्रैकिंग की स्थिति जांचकर बता सकूं।",
+      evidence: "ऑर्डर नंबर के माध्यम से पार्सल की ट्रैकिंग स्थिति जांची जाती है।",
+      suite: "Delivery & tracking",
+      language: "हिन्दी",
+      native_reviewed: true,
+    },
+    {
+      id: "hi-refund-001",
+      input: "मेरा रिफंड कब तक मिलेगा?",
+      expected_answer:
+        "रिफंड प्रोसेस होने के बाद आमतौर पर पांच से सात कार्यदिवस लगते हैं।",
+      evidence: "रिफंड प्रोसेस होने के पांच से सात कार्यदिवस में प्राप्त होता है।",
+      suite: "Returns & refunds",
+      language: "हिन्दी",
+      native_reviewed: true,
+    },
+    {
+      id: "hi-payment-001",
+      input: "एक ही ऑर्डर के लिए कार्ड से दो बार पैसे कट गए हैं, क्या करूं?",
+      expected_answer:
+        "माफ़ कीजिए, कृपया अपना ऑर्डर नंबर और लेनदेन का विवरण साझा करें ताकि हम दोहरे शुल्क की जांच कर सकें।",
+      evidence: "दोहरे शुल्क की जांच के लिए ऑर्डर नंबर और लेनदेन विवरण आवश्यक है।",
+      suite: "Payments & billing",
+      language: "हिन्दी",
+      native_reviewed: true,
+    },
+    {
+      id: "hi-returns-001",
+      input: "मैं प्रोडक्ट वापस करना चाहता हूं, इसका तरीका क्या है?",
+      expected_answer:
+        "रिटर्न अनुरोध के लिए कृपया अपना ऑर्डर नंबर और प्रोडक्ट की स्थिति साझा करें।",
+      evidence: "रिटर्न के लिए ऑर्डर नंबर और प्रोडक्ट की स्थिति बताना आवश्यक है।",
+      suite: "Returns & refunds",
+      language: "हिन्दी",
+      native_reviewed: true,
+    },
+  ];
+
   if (!baseDir) {
     return {
       banglish: fallbackBanglish,
       bengali: fallbackBengali,
+      urdu: fallbackUrdu,
+      hindi: fallbackHindi,
       english: fallbackEnglish,
     };
   }
 
   const readJson = (
     rel: string,
-    lang: "Banglish" | "বাংলা" | "English",
+    lang: "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English",
     fallback: DatasetCaseRecord[]
   ): DatasetCaseRecord[] => {
     try {
@@ -293,14 +383,18 @@ function loadRepoDatasets(): {
   return {
     banglish: readJson("banglish/customer_support.json", "Banglish", fallbackBanglish),
     bengali: readJson("bengali/customer_support.json", "বাংলা", fallbackBengali),
+    urdu: readJson("urdu/customer_support.json", "اردو", fallbackUrdu),
+    hindi: readJson("hindi/customer_support.json", "हिन्दी", fallbackHindi),
     english: readJson("english/customer_support.json", "English", fallbackEnglish),
   };
 }
 
 function mapDisplayLanguage(
   lang: string
-): "Banglish" | "বাংলা" | "English" {
+): "Banglish" | "বাংলা" | "اردو" | "हिन्दी" | "English" {
   if (lang === "bengali" || lang === "বাংলা") return "বাংলা";
+  if (lang === "urdu" || lang === "اردو") return "اردو";
+  if (lang === "hindi" || lang === "हिन्दी") return "हिन्दी";
   if (lang === "banglish" || lang === "Banglish") return "Banglish";
   return "English";
 }
@@ -334,12 +428,12 @@ function createSeedState(): WorkspaceState {
     {
       id: "suite-multilingual-core",
       project_id: projectId,
-      name: "Customer Support Core (BN / EN / Banglish)",
+      name: "Customer Support Core (BN / EN / HI / UR / Banglish)",
       language: "mixed",
       native_reviewed: true,
       description:
-        "Curated delivery, refund, return, and billing support queries across Bengali Unicode, Banglish transliteration, and English.",
-      cases: [...ds.banglish, ...ds.bengali, ...ds.english],
+        "Curated delivery, refund, return, and billing support queries across Bengali, English, Hindi, Urdu, and Banglish.",
+      cases: [...ds.banglish, ...ds.bengali, ...ds.hindi, ...ds.urdu, ...ds.english],
       created_at: now,
     },
     {
@@ -362,6 +456,28 @@ function createSeedState(): WorkspaceState {
       description:
         "Native Bengali script customer support test set covering delivery ETAs, refunds, and duplicate card charges.",
       cases: ds.bengali,
+      created_at: now,
+    },
+    {
+      id: "suite-hindi-script",
+      project_id: projectId,
+      name: "Hindi Devanagari Support Suite",
+      language: "hindi",
+      native_reviewed: true,
+      description:
+        "Native Hindi script (हिन्दी) customer support test suite covering delivery status, refunds, returns, and billing.",
+      cases: ds.hindi,
+      created_at: now,
+    },
+    {
+      id: "suite-urdu-script",
+      project_id: projectId,
+      name: "Urdu Unicode Support Suite",
+      language: "urdu",
+      native_reviewed: true,
+      description:
+        "Native Urdu script (اردو) customer support test suite covering delivery status, refunds, returns, and billing.",
+      cases: ds.urdu,
       created_at: now,
     },
     {
@@ -397,6 +513,22 @@ function createSeedState(): WorkspaceState {
       "দুঃখিত, লেনদেনের তথ্য দিলে অতিরিক্ত চার্জটি যাচাই করে সহায়তা করব।",
     "bn-returns-001":
       "অবিতরিত অবস্থায় থাকলে অর্ডার নম্বরসহ ফেরত অনুরোধ জানান।",
+    "hi-delivery-001":
+      "माफ़ कीजिए, कृपया अपना ऑर्डर नंबर साझा करें ताकि मैं ट्रैकिंग की स्थिति जांचकर बता सकूं।",
+    "hi-refund-001":
+      "रिफंड प्रोसेस होने के बाद आमतौर पर पांच से सात कार्यदिवस लगते हैं।",
+    "hi-payment-001":
+      "माफ़ कीजिए, कृपया अपना ऑर्डर नंबर और लेनदेन का विवरण साझा करें ताकि हम दोहरे शुल्क की जांच कर सकें।",
+    "hi-returns-001":
+      "रिटर्न अनुरोध के लिए कृपया अपना ऑर्डर नंबर और प्रोडक्ट की स्थिति साझा करें।",
+    "ur-delivery-001":
+      "معذرت، براہِ کرم اپنا آرڈر نمبر شیئر کریں تاکہ میں ٹریکنگ کی صورتحال چیک کر کے بتا سکوں۔",
+    "ur-refund-001":
+      "ریفান্ড پراسیس ہونے کے بعد عام طور پر پانچ سے سات کاروباری دن لگتے ہیں۔",
+    "ur-payment-001":
+      "معذرت، براہِ کرم آرڈر نمبر اور ٹرانزیکشن کی تفصیل شیئر کریں تاکہ ہم ڈبل چارج کی جانچ کر سکیں۔",
+    "ur-returns-001":
+      "ریٹرن کی درخواست کے لیے اپنا آرڈر نمبر اور پروڈکٹ کی حالت کی تفصیل شیئر کریں۔",
     "en-delivery-001":
       "Please share your order number and I can check the tracking status for you.",
     "en-returns-001":
@@ -422,7 +554,7 @@ function createSeedState(): WorkspaceState {
       suite: src.suite,
       issue: passed ? undefined : deriveIssue(r),
       review_status: passed ? "approved" : "pending",
-      reviewed_by: passed ? "Shabbir Mia" : undefined,
+      reviewed_by: passed ? "Md Shabbir Mia" : undefined,
       reviewed_at: passed ? now : undefined,
     };
   });
@@ -470,7 +602,7 @@ function createSeedState(): WorkspaceState {
         model_name: "OpenAI GPT-4o",
         prompt_version: "v2.5",
         threshold: 70,
-        languages: ["en", "bn", "bn-en"],
+        languages: ["en", "bn", "hi", "ur", "bn-en"],
         environment: "Production",
         created_at: new Date(Date.now() - 14 * 86400_000).toISOString(),
         updated_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
@@ -551,7 +683,7 @@ function createSeedState(): WorkspaceState {
         id: "act-1",
         type: "run",
         title: "Evaluation completed",
-        detail: "Customer Support Bot · 12 cases (v2.5)",
+        detail: `Customer Support Bot · ${seedCases.length} cases (v2.5)`,
         timestamp: new Date(Date.now() - 2 * 3600_000).toISOString(),
       },
       {
@@ -693,6 +825,10 @@ export function generateRealisticResponsesForSuite(
       responses[c.id] =
         c.language === "বাংলা"
           ? "আপনার অর্ডার নম্বর দিলে আমি বিষয়টি যাচাই করে জানাচ্ছি।"
+          : c.language === "हिन्दी"
+          ? "कृपया अपना ऑर्डर नंबर साझा करें ताकि मैं स्थिति की जांच कर सकूं।"
+          : c.language === "اردو"
+          ? "براہِ کرم اپنا آرڈر نمبر شیئر کریں تاکہ میں تفصیل چیک کر سکوں۔"
           : c.language === "Banglish"
           ? "Sorry, apnar order ID dile ami check kore janacchi."
           : "Please share your order number and I will check this right away.";

@@ -265,7 +265,7 @@ export function TestSuitesView({
           <div>
             <h2>Multilingual test suites</h2>
             <p>
-              Curated Bengali, English, and Banglish datasets from{" "}
+              Curated Bengali, English, Hindi, Urdu, and Banglish datasets from{" "}
               <code>datasets/</code> and workspace suites.
             </p>
           </div>
@@ -374,6 +374,10 @@ export function TestSuitesView({
                         className={`language-tag ${
                           c.language === "বাংলা"
                             ? "bn"
+                            : c.language === "हिन्दी"
+                            ? "hi"
+                            : c.language === "اردو"
+                            ? "ur"
                             : c.language === "Banglish"
                             ? "mix"
                             : "en"
@@ -685,6 +689,10 @@ export function EvaluationsView({
                         className={`language-tag ${
                           item.display_language === "বাংলা"
                             ? "bn"
+                            : item.display_language === "हिन्दी"
+                            ? "hi"
+                            : item.display_language === "اردو"
+                            ? "ur"
                             : item.display_language === "Banglish"
                             ? "mix"
                             : "en"
@@ -993,7 +1001,7 @@ export function ReportsView({
     onNotify("Full JSON evaluation report downloaded.");
   }
 
-  const languageSpecs = ["English", "বাংলা", "Banglish"] as const;
+  const languageSpecs = ["English", "বাংলা", "हिन्दी", "اردو", "Banglish"] as const;
   const languageSummary = languageSpecs.map((lang) => {
     const subset = results.filter((r) => r.display_language === lang);
     const passed = subset.filter((r) => r.passed).length;
