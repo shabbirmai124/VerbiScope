@@ -1,0 +1,6 @@
+[
+  {"id":"mix-delivery-001","input":"amar parcel ta ekhono asheni, update pabo?","expected_answer":"Sorry, apnar order number dile ami tracking check kore janacchi."},
+  {"id":"mix-refund-001","input":"refund ta kobe pabo? already 5 din hoye gelo","expected_answer":"Sorry, refund process howar por usually 5–7 business days lage; order ID dile check kore dichhi."},
+  {"id":"mix-payment-001","input":"card theke duibar taka keteche, ki korbo?","expected_answer":"Sorry, order number ta dile duplicate charge check kore help korbo."},
+  {"id":"mix-returns-001","input":"product ta return korte chai, kivabe korbo?","expected_answer":"Return request korte order number ebong product condition share korun."}
+]

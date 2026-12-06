@@ -1,0 +1,42 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: verbiscope
+      POSTGRES_USER: verbiscope
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - verbiscope-data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verbiscope -d verbiscope"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    environment:
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      VERBISCOPE_API_KEY: ${VERBISCOPE_API_KEY:-local-dev-key}
+      VERBISCOPE_REQUIRE_AUTH: ${VERBISCOPE_REQUIRE_AUTH:-true}
+    ports:
+      - "8000:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on:
+      - api
+volumes:
+  verbiscope-data:

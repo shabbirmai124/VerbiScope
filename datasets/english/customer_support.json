@@ -1,0 +1,6 @@
+[
+  {"id":"en-delivery-001","input":"My parcel has not arrived yet. Can I get an update?","expected_answer":"Please share your order number and I can check the tracking status for you."},
+  {"id":"en-returns-001","input":"Can I return a shirt after 10 days?","expected_answer":"Returns are accepted within the return window if the item is unworn and has its tags."},
+  {"id":"en-refund-001","input":"When will I receive my refund?","expected_answer":"Refunds usually take five to seven business days after processing."},
+  {"id":"en-payment-001","input":"I was charged twice for one order.","expected_answer":"Please share the order number so we can investigate the duplicate charge."}
+]

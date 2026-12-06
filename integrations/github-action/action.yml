@@ -1,0 +1,25 @@
+name: VerbiScope multilingual evaluation
+description: Run multilingual chatbot quality checks and gate releases on failures.
+inputs:
+  dataset:
+    description: Path to a JSON dataset of test cases
+    required: true
+    default: datasets/banglish/customer_support.json
+  responses:
+    description: JSON object mapping case IDs to model responses
+    required: true
+  base-url:
+    description: VerbiScope API URL
+    required: false
+    default: http://localhost:8000
+  threshold:
+    description: Minimum quality score (0-100)
+    required: false
+    default: "70"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERBISCOPE_URL: ${{ inputs.base-url }}
+      run: python "${{ github.action_path }}/../../cli/main.py" "${{ inputs.dataset }}" --responses '${{ inputs.responses }}' --threshold "${{ inputs.threshold }}"
