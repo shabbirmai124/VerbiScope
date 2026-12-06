@@ -1,0 +1,37 @@
+name: VerbiScope CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    name: Next.js Dashboard (Lint & Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+      - run: npm install
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  backend:
+    name: Python Engine & API Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+      - run: python -m compileall -q backend cli sdk/python/src/verbiscope tests
+      - run: python -m pytest -q

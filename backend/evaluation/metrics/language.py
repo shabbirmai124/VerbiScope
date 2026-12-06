@@ -2,7 +2,9 @@ import re
 
 BENGALI = re.compile(r"[\u0980-\u09FF]")
 LATIN = re.compile(r"[A-Za-z]")
-BANGLISH_HINTS = set("amar apnar tomar tumi apni kothay koi keno kivabe ki ache ase asheni asche hobe pabo chai taka parcel order hoye gelo den dile korbo korte ta eta oi refund delivery kobe amarer".split())
+BANGLISH_HINTS = set(
+    "amar apnar tomar tumi apni kothay koi keno kivabe ki ache ase asheni asche hobe pabo chai taka hoye gelo den dile korbo korte ta eta oi kobe amarer amader theke moddhe duibar keteche hole korben korun janacchi dichhi lagbe ekhono".split()
+)
 
 
 def detect_language(text: str) -> str:

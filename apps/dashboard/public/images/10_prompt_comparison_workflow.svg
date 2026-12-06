@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" fill="none">
+  <rect width="1120" height="520" rx="16" fill="#F8FAFC"/>
+  <rect x="24" y="24" width="1072" height="472" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="52" y="66" fill="#0F172A" font-family="system-ui, sans-serif" font-size="22" font-weight="700">Prompt Version Comparison &amp; Native-Speaker Review Workflow</text>
+  <text x="52" y="92" fill="#64748B" font-family="system-ui, sans-serif" font-size="13">How multilingual agencies catch Banglish regressions before merging prompt or model updates</text>
+
+  <!-- Baseline -->
+  <rect x="52" y="134" width="300" height="270" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="72" y="166" fill="#475569" font-family="system-ui, sans-serif" font-size="12" font-weight="700">BASELINE PROMPT (v2.4)</text>
+  <text x="72" y="204" fill="#0F172A" font-family="system-ui, sans-serif" font-size="28" font-weight="800">86 / 100</text>
+  <text x="72" y="238" fill="#334155" font-family="system-ui, sans-serif" font-size="13">English Pass Rate: 97%</text>
+  <text x="72" y="264" fill="#334155" font-family="system-ui, sans-serif" font-size="13">Bengali Pass Rate: 86%</text>
+  <text x="72" y="290" fill="#334155" font-family="system-ui, sans-serif" font-size="13">Banglish Pass Rate: 80%</text>
+  <rect x="72" y="328" width="260" height="44" rx="6" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="90" y="355" fill="#065F46" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Status: Production Approved</text>
+
+  <!-- Candidate -->
+  <rect x="410" y="134" width="300" height="270" rx="10" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="430" y="166" fill="#92400E" font-family="system-ui, sans-serif" font-size="12" font-weight="700">CANDIDATE PROMPT (v2.5)</text>
+  <text x="430" y="204" fill="#0F172A" font-family="system-ui, sans-serif" font-size="28" font-weight="800">72 / 100</text>
+  <text x="430" y="238" fill="#334155" font-family="system-ui, sans-serif" font-size="13">English Pass Rate: 98% (+1%)</text>
+  <text x="430" y="264" fill="#334155" font-family="system-ui, sans-serif" font-size="13">Bengali Pass Rate: 84% (-2%)</text>
+  <text x="430" y="290" fill="#B91C1C" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Banglish Pass Rate: 62% (-18%)</text>
+  <rect x="430" y="328" width="260" height="44" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="448" y="355" fill="#991B1B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Status: Regression Blocked</text>
+
+  <!-- Native Review Queue -->
+  <rect x="768" y="134" width="300" height="270" rx="10" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="788" y="166" fill="#3730A3" font-family="system-ui, sans-serif" font-size="12" font-weight="700">NATIVE SPEAKER SIGN-OFF</text>
+  <text x="788" y="204" fill="#0F172A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">1. Inspect Failing Cases</text>
+  <text x="788" y="226" fill="#475569" font-family="system-ui, sans-serif" font-size="12">VS-084 &amp; VS-081 switched to English</text>
+  <text x="788" y="264" fill="#0F172A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">2. Calibrate Expected Answer</text>
+  <text x="788" y="286" fill="#475569" font-family="system-ui, sans-serif" font-size="12">Verify Banglish tone &amp; policy terms</text>
+  <text x="788" y="324" fill="#0F172A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">3. Approve or Reject Gate</text>
+  <text x="788" y="346" fill="#475569" font-family="system-ui, sans-serif" font-size="12">Audit trail persisted with reviewer ID</text>
+
+  <path d="M352 269 H410" stroke="#D97706" stroke-width="2"/>
+  <path d="M710 269 H768" stroke="#4F46E5" stroke-width="2"/>
+  <text x="52" y="452" fill="#64748B" font-family="system-ui, sans-serif" font-size="12">VerbiScope flags subtle script drift in transliterated Banglish before customers experience broken support replies.</text>
+</svg>

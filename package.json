@@ -2,6 +2,11 @@
   "name": "verbiscope",
   "version": "0.1.0",
   "private": true,
-  "workspaces": ["apps/dashboard", "sdk/python"],
-  "scripts": {"dev": "npm --workspace apps/dashboard run dev", "build": "npm --workspace apps/dashboard run build", "lint": "npm --workspace apps/dashboard run lint"}
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/dashboard",
+    "build": "npm run build --workspace=apps/dashboard",
+    "lint": "npm run lint --workspace=apps/dashboard",
+    "test": "bun test apps/dashboard/lib/__tests__"
+  }
 }

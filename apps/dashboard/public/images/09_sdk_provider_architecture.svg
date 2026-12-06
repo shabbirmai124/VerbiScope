@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" fill="none">
+  <rect width="1120" height="520" rx="16" fill="#F8FAFC"/>
+  <rect x="24" y="24" width="1072" height="472" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="52" y="66" fill="#0F172A" font-family="system-ui, sans-serif" font-size="22" font-weight="700">VerbiScope End-to-End Platform &amp; Provider Adapter Architecture</text>
+  <text x="52" y="92" fill="#64748B" font-family="system-ui, sans-serif" font-size="13">Unified developer surface across Web Dashboard, Next.js API, FastAPI Engine, Python SDK, CLI, and GitHub Action</text>
+
+  <!-- Clients -->
+  <rect x="52" y="132" width="230" height="72" rx="10" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="72" y="164" fill="#312E81" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Next.js 15 Dashboard</text>
+  <text x="72" y="185" fill="#4338CA" font-family="ui-monospace, monospace" font-size="11">apps/dashboard (Port 3000)</text>
+
+  <rect x="52" y="224" width="230" height="72" rx="10" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="72" y="256" fill="#14532D" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Python SDK &amp; CLI</text>
+  <text x="72" y="277" fill="#15803D" font-family="ui-monospace, monospace" font-size="11">sdk/python &amp; cli/main.py</text>
+
+  <rect x="52" y="316" width="230" height="72" rx="10" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="72" y="348" fill="#78350F" font-family="system-ui, sans-serif" font-size="14" font-weight="700">GitHub Composite Action</text>
+  <text x="72" y="369" fill="#B45309" font-family="ui-monospace, monospace" font-size="11">integrations/github-action</text>
+
+  <!-- API Gateway & Engine -->
+  <rect x="355" y="132" width="370" height="256" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="378" y="166" fill="#0F172A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">VerbiScope Evaluation Core</text>
+  <rect x="378" y="184" width="324" height="44" rx="7" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="394" y="211" fill="#334155" font-family="ui-monospace, monospace" font-size="12">Bearer Auth + /api/v1/evaluations</text>
+  <rect x="378" y="242" width="324" height="44" rx="7" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="394" y="269" fill="#334155" font-family="ui-monospace, monospace" font-size="12">Projects · Datasets · Runs · Reviews</text>
+  <rect x="378" y="300" width="324" height="66" rx="7" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="394" y="325" fill="#0F172A" font-family="system-ui, sans-serif" font-size="12" font-weight="700">5 Deterministic Checks + Prompt Compare</text>
+  <text x="394" y="348" fill="#64748B" font-family="ui-monospace, monospace" font-size="11">language · code_switch · accuracy · grounding · safety</text>
+
+  <!-- Providers & Storage -->
+  <rect x="795" y="132" width="268" height="118" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="815" y="162" fill="#0F172A" font-family="system-ui, sans-serif" font-size="14" font-weight="700">ChatProvider Adapters</text>
+  <text x="815" y="188" fill="#334155" font-family="ui-monospace, monospace" font-size="11">• OpenAIProvider (GPT-4o)</text>
+  <text x="815" y="209" fill="#334155" font-family="ui-monospace, monospace" font-size="11">• CompatibleProvider (vLLM/Groq)</text>
+  <text x="815" y="230" fill="#334155" font-family="ui-monospace, monospace" font-size="11">• LocalProvider (Ollama qwen2.5)</text>
+
+  <rect x="795" y="270" width="268" height="118" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="815" y="300" fill="#0F172A" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Datasets &amp; Persistence</text>
+  <text x="815" y="326" fill="#334155" font-family="ui-monospace, monospace" font-size="11">• datasets/bengali|english|banglish</text>
+  <text x="815" y="347" fill="#334155" font-family="ui-monospace, monospace" font-size="11">• PostgreSQL DDL (database/schema.sql)</text>
+  <text x="815" y="368" fill="#334155" font-family="ui-monospace, monospace" font-size="11">• Workspace Store + CSV/JSON Export</text>
+
+  <!-- Arrows -->
+  <path d="M282 168 H355" stroke="#4F46E5" stroke-width="2"/>
+  <path d="M282 260 H355" stroke="#16A34A" stroke-width="2"/>
+  <path d="M282 352 H355" stroke="#D97706" stroke-width="2"/>
+  <path d="M725 192 H795" stroke="#475569" stroke-width="2"/>
+  <path d="M725 328 H795" stroke="#475569" stroke-width="2"/>
+  <text x="52" y="446" fill="#64748B" font-family="system-ui, sans-serif" font-size="12">All provider keys (MODEL_API_KEY, VERBISCOPE_API_KEY) remain strictly server-side via environment variables.</text>
+</svg>

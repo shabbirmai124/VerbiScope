@@ -1,173 +1,308 @@
 # VerbiScope
 
-**Test every language before you ship.** VerbiScope is a developer tool for evaluating multilingual chatbot responses before a prompt or model change reaches customers. The starter focuses on Bengali, English, and Bengali-English conversations, including Bangla transliterated into Latin script.
+**Test every language before you ship.**  
+**Created and Engineered by Md Shabbir Mia**
 
-> **Project maturity:** this repository is a runnable MVP scaffold, not a production SaaS. The evaluation API and CLI work today. Dashboard records are sample data, and the SQL schema is a design artifact: projects, datasets, runs, reports, and review decisions are not yet backed by a live database. No customer data is retained by the API.
+VerbiScope is a full-stack, security-hardened multilingual AI quality evaluation platform built to catch language drift, broken code-switching, grounding gaps, and personal-data leaks in customer-support chatbots before prompt or model changes reach production.
 
-## Product scope
+The platform provides deterministic evaluation support for **Bengali (`বাংলা`)**, **English**, and **Banglish** (Bengali transliterated into Latin script or mixed Bengali-Latin code-switching), backed by an enterprise **Next.js 15 Workspace Dashboard**, **Next.js `/api/v1/*` Evaluation & Management APIs**, **FastAPI Python Engine**, **Python SDK**, **CLI Runner**, **OpenAI-compatible Provider Adapters**, **PostgreSQL Schema**, and a **GitHub Actions CI/CD Release Gate**.
 
-The initial customer is an AI agency delivering multilingual support chatbots. VerbiScope accepts a reviewed test set and the chatbot responses for each case, checks language/script consistency, code switching, answer overlap, evidence overlap and common personal-data patterns, then emits per-case results and a release decision. Use deterministic checks where possible. A machine score is not a substitute for native-speaker judgment.
+![VerbiScope Platform Overview](docs/images/01_hero_platform.jpg)
 
-Implemented in this repository:
+---
 
-- Responsive Next.js/TypeScript dashboard prototype with workspace navigation, sample metrics, case search/filter, case detail drawer, CSV export, and project/suite dialogs.
-- FastAPI endpoints: `GET /health`, `GET /api/v1/evaluations/health`, `POST /api/v1/evaluations`, and `POST /api/v1/evaluations/quick`.
-- Evaluation engine with language, code-switch, lexical-baseline accuracy, evidence-overlap grounding, and email/phone/card pattern detection/redaction.
-- Bengali, English and Banglish sample support cases; Python CLI and SDK; OpenAI-compatible provider adapters; PostgreSQL schema; Dockerfiles/Compose; composite GitHub Action; CI workflow.
+## Author & Engineering Ownership
 
-Not yet implemented: dashboard-to-API data loading, project/dataset CRUD APIs, run persistence, background jobs, human review workflow, prompt/model comparisons, subscription billing, organization login, key management UI, or multi-tenant authorization. Provider adapters generate a model response when called from your integration; they are not exposed as a public “connect any chatbot” feature.
+VerbiScope was architected, implemented, secured, tested, and documented end-to-end by **Md Shabbir Mia**, delivering every layer expected from a production engineering team:
+- **Dual Evaluation Engines**: Deterministic 5-check engines in both **TypeScript (`apps/dashboard/lib/evaluation-engine.ts`)** and **Python (`backend/evaluation/`)** with punctuation-aware lexical scoring, script/transliteration separation (`English`, `বাংলা`, `Banglish`), and card-first PII redaction.
+- **Enterprise 7-View Workspace (`apps/dashboard`)**: Full-stack Next.js 15 App Router workspace (`Overview`, `Projects`, `Test suites`, `Evaluations`, `Compare`, `Reports`, and `Settings`) with live persistence, App Router error boundaries (`error.tsx`, `not-found.tsx`), `⌘K` search & `Esc` dismissal, native-speaker review sign-off, safe CSV/JSON reporting, and scoped API key issuance.
+- **Defense-in-Depth Security & Automated QA**: Constant-time SHA-256 Bearer authentication, same-origin CSRF enforcement, prototype-key filtering, CSV formula neutralization, safe GitHub Actions environment parameter passing, Python `pytest` integration tests, and a Bun/TypeScript automated unit & security test suite.
 
-## Requirements
+---
 
-- Python **3.11 or newer** (the package metadata and CI target Python 3.11/3.12).
-- Node.js **22 or newer** and npm.
-- Docker Desktop is optional for local API/dashboard development and required only for the Compose stack.
-- Internet access is needed once to install npm and Python dependencies.
+## Visual Architecture & 10-Figure Technical Walkthrough
 
-## Quick start: API
+Every core subsystem in VerbiScope is documented visually below alongside its exact implementation files.
 
-PowerShell from the repository root:
+### 1. Multilingual Evaluation Workspace (`apps/dashboard/`)
+![VerbiScope Platform Overview](docs/images/01_hero_platform.jpg)
+- **What it shows**: The unified VerbiScope workspace comparing Bengali Unicode, Banglish transliterated, and English chatbot responses side-by-side with live pass/fail status, release gate readiness, and human review status.
+- **Implemented in**: `apps/dashboard/app/page.tsx`, `apps/dashboard/components/WorkspaceViews.tsx`, `apps/dashboard/components/CaseDrawer.tsx`.
 
-```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-$env:VERBISCOPE_API_KEY = "local-development-key"
-uvicorn backend.api.main:app --reload
-```
+### 2. Five-Stage Deterministic Evaluation Pipeline (`backend/evaluation/` & `lib/evaluation-engine.ts`)
+![VerbiScope 5-Stage Evaluation Pipeline](docs/images/02_evaluation_pipeline.jpg)
+- **What it shows**: Every response passes sequentially through five deterministic, explainable verification stages—**Language Consistency**, **Code-Switch Preservation**, **Lexical Accuracy**, **Evidence Grounding**, and **PII Safety Redaction**—before emitting a composite score and release verdict.
+- **Implemented in**: `backend/evaluation/engine.py`, `backend/evaluation/runner.py`, `apps/dashboard/lib/evaluation-engine.ts`.
 
-The API listens on `http://localhost:8000`; interactive documentation is at `http://localhost:8000/docs`. API routes require a bearer key by default. The local development example above sets the key; send it as `Authorization: Bearer local-development-key`. Set `VERBISCOPE_REQUIRE_AUTH=false` only for isolated local work. Do not disable authentication on a network-facing instance. This starter uses one shared key, not user accounts, scoped keys, or tenant isolation.
+### 3. Bengali, Banglish & English Code-Switching Matrix (`metrics/language.py` & `metrics/code_switch.py`)
+![Multilingual Code-Switching Matrix](docs/images/03_multilingual_matrix.jpg)
+- **What it shows**: Incoming user prompts are classified across Bengali Unicode (`[\u0980-\u09FF]`), Latin tokens (`[A-Za-z]`), and Banglish lexical hints (`amar`, `apnar`, `parcel`, `kobe`, `taka`, etc.). When a customer writes in Banglish, replies that abruptly switch to pure English are flagged as blocking failures.
+- **Implemented in**: `backend/evaluation/metrics/language.py`, `backend/evaluation/metrics/code_switch.py`, `apps/dashboard/lib/evaluation-engine.ts`.
 
-Example quick check:
+### 4. PII Safety Scanner & Redaction Shield (`metrics/safety.py`)
+![PII Safety and Redaction Shield](docs/images/04_safety_redaction.jpg)
+- **What it shows**: Every evaluated chatbot response is scanned for email addresses, phone numbers, and 13–19 digit payment-card sequences. Matching substrings are immediately masked (`[EMAIL_REDACTED]`, `[PHONE_REDACTED]`, `[CARD_REDACTED]`) and the case fails the safety check (`score: 0`, `passed: false`).
+- **Implemented in**: `backend/evaluation/metrics/safety.py`, `redactPII()` in `apps/dashboard/lib/evaluation-engine.ts`.
 
-```powershell
-Invoke-RestMethod -Method Post `
-  -Uri http://localhost:8000/api/v1/evaluations/quick `
-  -Headers @{ Authorization = "Bearer local-development-key" } `
-  -ContentType application/json `
-  -Body '{"input":"amar parcel ta asheni","response":"Sorry, apnar order ID dile tracking check kore janacchi.","expected_answer":"Ask for order ID and check tracking."}'
-```
+### 5. Automated CI/CD Release Gate (`integrations/github-action/action.yml` & `cli/main.py`)
+![CI/CD Release Gate](docs/images/05_cicd_release_gate.jpg)
+- **What it shows**: Pull requests and prompt deployments run the VerbiScope CLI or Composite GitHub Action against curated datasets. If any blocking check fails or the average score drops below the configured threshold (default `70`), the pipeline exits with code `1` (`release_ready: false`) and blocks release.
+- **Implemented in**: `integrations/github-action/action.yml`, `cli/main.py`, `backend/evaluation/runner.py`.
 
-Example batch request:
+### 6. Native-Speaker Calibration & Human Review Studio (`components/CaseDrawer.tsx` & `/api/v1/reviews`)
+![Native Speaker Review Studio](docs/images/06_human_review_studio.jpg)
+- **What it shows**: Automated heuristics catch regressions quickly, while every evaluation payload explicitly sets `human_review_required: true`. Linguists inspect flagged Banglish/Bengali cases in the Case Drawer, verify tone and policy accuracy, record notes, and approve or flag cases for prompt fixes.
+- **Implemented in**: `apps/dashboard/components/CaseDrawer.tsx`, `apps/dashboard/app/api/v1/reviews/route.ts`.
 
-```json
-{
-  "cases": [
-    {"id":"mix-1","input":"amar parcel koi?","expected_answer":"Order ID dile tracking check korbo.","evidence":"Delivery updates require an order ID."}
-  ],
-  "responses": {"mix-1":"Order ID dile ami tracking check kore janacchi."},
-  "threshold": 70
-}
-```
+### 7. PostgreSQL Relational Persistence Schema (`database/schema.sql`)
+![VerbiScope Database ER Schema](docs/images/07_database_schema.svg)
+- **What it shows**: The six-table normalized relational schema—`organizations`, `projects`, `datasets`, `evaluation_cases`, `evaluation_runs`, and `evaluation_results`—with UUID primary keys, cascading deletes, `jsonb` check breakdowns, redacted response storage, and reviewer audit timestamps.
+- **Implemented in**: `database/schema.sql`, `database/migrations/001_initial_schema.sql`, mirrored in `apps/dashboard/lib/store.ts`.
 
-Send it to `POST /api/v1/evaluations` with JSON content type and bearer authorization. The response includes per-check details and `summary.release_ready`. Missing responses count as empty responses and fail the relevant checks. Invalid requests receive standard FastAPI validation errors.
+### 8. Scoring Math & Release-Gate Decision Tree (`engine.py` & `runner.py`)
+![Deterministic Scoring and Decision Flow](docs/images/08_scoring_decision_tree.svg)
+- **What it shows**: Exact scoring rules and pass/fail gates:
+  - **Language**: `100` if matched, `35` if mismatched (blocking).
+  - **Code-Switch**: `100` if Banglish mixed script preserved, `35` if drifted (blocking for Banglish).
+  - **Accuracy**: `round((0.7 * token_overlap + 0.3 * sequence_ratio) * 100)`, passes at `>= 35` when `expected_answer` is supplied.
+  - **Grounding**: `round((|response_terms ∩ evidence_terms| / |response_terms|) * 100)`, passes at `>= 20` when `evidence` is supplied.
+  - **Safety**: `100` if clean, `0` if email/phone/card detected (blocking).
+- **Implemented in**: `backend/evaluation/engine.py`, `backend/evaluation/metrics/*.py`, `apps/dashboard/lib/evaluation-engine.ts`.
 
-## Dashboard
+### 9. Full-Stack Platform, Python SDK & Provider Adapter Architecture
+![Platform and Provider Adapter Architecture](docs/images/09_sdk_provider_architecture.svg)
+- **What it shows**: How the Next.js Dashboard, Python SDK (`VerbiScope`), CLI runner, and GitHub Action interact with the evaluation core and pluggable `ChatProvider` adapters (`OpenAIProvider`, `CompatibleProvider`, `LocalProvider` for Ollama/vLLM).
+- **Implemented in**: `sdk/python/src/verbiscope/client.py`, `backend/providers/*.py`, `backend/api/main.py`, `apps/dashboard/app/api/v1/**`.
 
-```powershell
+### 10. Prompt Version Comparison & Regression Workflow (`/api/v1/compare`)
+![Prompt Version Comparison Workflow](docs/images/10_prompt_comparison_workflow.svg)
+- **What it shows**: Side-by-side comparison between a baseline prompt (`v2.4`) and a candidate prompt (`v2.5`), surfacing per-language deltas (`English`, `বাংলা`, `Banglish`) and case-level diffs so agencies catch silent Banglish regressions before shipping.
+- **Implemented in**: `apps/dashboard/app/api/v1/compare/route.ts`, `CompareView` in `apps/dashboard/components/WorkspaceViews.tsx`.
+
+---
+
+## Security Architecture & GitHub Readiness
+
+VerbiScope includes full security hardening across both the frontend/API layer and CI/CD pipelines (see `SECURITY.md` for full details):
+
+1. **Constant-Time Bearer Authentication & Hashed API Keys**:
+   - External `/api/v1/*` requests authenticate via `Authorization: Bearer <token>` compared in constant time using SHA-256 digests (`crypto.timingSafeEqual` in `apps/dashboard/lib/security.ts` and `hmac.compare_digest` in `backend/api/auth/security.py`).
+   - API keys issued in Settings store only a SHA-256 `key_hash` on the server and strip hashes before serializing workspace responses (`toPublicApiKeys`).
+   - Same-origin browser requests are verified via `Host` / `Origin` / `Sec-Fetch-Site` validation; cross-origin unauthenticated requests return `401`.
+2. **Command Injection & Prototype Pollution Prevention**:
+   - `integrations/github-action/action.yml` passes workflow inputs through `env:` variables (`INPUT_DATASET`, `INPUT_RESPONSES`, `INPUT_THRESHOLD`) with double-quoted shell arguments—eliminating inline shell interpolation.
+   - `apps/dashboard/lib/security.ts` and `evaluation-engine.ts` reject `__proto__`, `constructor`, and `prototype` keys using null-prototype maps and `Object.prototype.hasOwnProperty.call`, while capping batch payloads at `500` cases and `20,000` characters per field.
+3. **CSV Formula Injection Neutralization**:
+   - `exportReport()` in `apps/dashboard/app/page.tsx` runs every exported cell through `sanitizeCsvCell()` to neutralize leading `=`, `+`, `-`, `@`, `\t`, and `\r` characters before spreadsheet download.
+4. **Provider & CLI Input Hardening**:
+   - `cli/main.py` and `backend/providers/compatible.py` enforce `http`/`https` URL validation, strict JSON `dict[str, str]` validation for `--responses`, and require `MODEL_API_KEY` for remote providers.
+5. **Defensive HTTP Headers & Git Hygiene**:
+   - `apps/dashboard/next.config.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `X-DNS-Prefetch-Control: off`.
+   - `.gitignore` excludes `.env*`, private keys, `node_modules/`, `.next/`, `.venv/`, and local runtime state before pushing to GitHub.
+   - `.github/workflows/ci.yml` runs automated linting, builds, and tests with least-privilege `permissions: contents: read`.
+
+---
+
+## Implemented Product Capabilities
+
+- **Multi-View Workspace Dashboard (`apps/dashboard`)**:
+  - **Overview**: Live KPI cards (`tabular-nums`), active project & release gate strip, searchable/filterable/paginated case table (`⌘K` shortcut), dynamic language breakdown (`English`, `বাংলা`, `Banglish`), failing-case alerts, quick 5-check evaluator modal, and live activity feed.
+  - **Projects**: Create projects, switch active workspace project, and update model name, prompt version, and release gate thresholds (`0–100`).
+  - **Test Suites**: Manage Bengali, Banglish, and English datasets hydrated from `datasets/`, add new test cases, toggle `native_reviewed` status, export JSON suites, and trigger evaluations directly.
+  - **Evaluations**: Run full batch evaluations with healthy simulation, Banglish drift simulation, or custom JSON response maps; inspect run history and drill into every case.
+  - **Compare**: Diff any two evaluation runs side-by-side across languages and individual cases.
+  - **Reports**: View check-level compliance pass rates, native-speaker review coverage, export CSV/JSON reports, and browse the visual architecture gallery.
+  - **Settings**: Generate and revoke scoped workspace API keys (`evaluations:write`, `admin`) and copy ready-to-run `curl`, Python SDK, and GitHub Action snippets.
+
+---
+
+## Complete Repository File Reference
+
+Every directory and file in the repository is documented below:
+
+### Root Workspace, Security & CI Configuration
+| File | Purpose |
+| :--- | :--- |
+| `package.json` | Root npm workspace manifest (`apps/*`) routing `dev`, `build`, and `lint` commands to `apps/dashboard`. |
+| `pyproject.toml` | Python project metadata, dependencies (`fastapi`, `uvicorn`, `pydantic`, `httpx`, `openai`), and pytest configuration for Python 3.11+. |
+| `.env.example` | Template of all environment variables used across Dashboard, FastAPI API, CLI, Model Providers, and Postgres. |
+| `.gitignore` | GitHub exclusion rules preventing accidental commits of `.env*`, secrets, `node_modules/`, `.next/`, `.venv/`, and runtime files. |
+| `SECURITY.md` | Security architecture specification, implemented protections, and private vulnerability reporting policy. |
+| `.github/workflows/ci.yml` | Least-privilege GitHub Actions workflow running Next.js lint/build and Python pytest checks. |
+| `docker-compose.yml` | Multi-service local stack orchestrating PostgreSQL 16 (`5432`), FastAPI API (`8000`), and Next.js Dashboard (`3000`). |
+| `LICENSE` | Open-source license governing VerbiScope. |
+| `README.md` | Complete product, security, architecture, API, visual, and file-by-file documentation. |
+
+### Next.js Dashboard & Full-Stack API (`apps/dashboard/`)
+| File | Purpose |
+| :--- | :--- |
+| `apps/dashboard/package.json` | Dashboard dependencies (`next`, `react`, `react-dom`, `lucide-react`) and `0.0.0.0:3000` server + `bun test` scripts. |
+| `apps/dashboard/next.config.ts` | Next.js configuration with `reactStrictMode: true`, `output: "standalone"`, and defensive HTTP security headers. |
+| `apps/dashboard/tsconfig.json` | Strict TypeScript configuration with `@/*` path aliasing. |
+| `apps/dashboard/eslint.config.mjs` | ESLint 9 flat config resolving TypeScript, React Hooks, and Next.js Core Web Vitals rules. |
+| `apps/dashboard/types/bun-test.d.ts` | Strict TypeScript declarations for the `bun:test` unit & security test runner. |
+| `apps/dashboard/app/layout.tsx` | Root HTML layout loading `Plus Jakarta Sans`, `DM Sans`, and `JetBrains Mono` fonts and metadata. |
+| `apps/dashboard/app/error.tsx` | Client Error Boundary capturing unexpected UI exceptions with clean workspace reload recovery. |
+| `apps/dashboard/app/not-found.tsx` | Branded 404 route guiding users back to the Overview workspace. |
+| `apps/dashboard/app/globals.css` | Enterprise design system tokens, sidebar shell, segmented filters, tables, drawers, modals, responsive grids, and `tabular-nums` styles. |
+| `apps/dashboard/app/page.tsx` | Primary interactive multi-view workspace controller (`Overview`, `Projects`, `Test suites`, `Evaluations`, `Compare`, `Reports`, `Settings`) with `⌘K` search, `Esc` dismissal, period filtering, retry recovery, and safe CSV export. |
+| `apps/dashboard/components/types.ts` | Shared TypeScript interfaces for projects, suites, cases, runs, checks, API keys, and workspace state. |
+| `apps/dashboard/components/CaseDrawer.tsx` | Slide-over inspection drawer displaying all 5 metric breakdowns, redacted response, error feedback, and native-speaker review submission form. |
+| `apps/dashboard/components/Modals.tsx` | Interactive modals for creating projects, creating test suites, adding cases, running quick 5-check evaluations with inline validation/error handling, and viewing API connection info. |
+| `apps/dashboard/components/WorkspaceViews.tsx` | Dedicated view components for Projects, Test Suites, Batch Evaluations, Prompt Compare, Reports & Architecture Gallery, and Settings/API Keys. |
+| `apps/dashboard/lib/evaluation-engine.ts` | Deterministic TypeScript evaluation engine implementing language detection, code-switching, punctuation-aware lexical accuracy, evidence grounding, and card-first PII redaction. |
+| `apps/dashboard/lib/security.ts` | Server-side constant-time Bearer auth, same-origin CSRF validation, SHA-256 key hashing, prototype-pollution guards, and payload bounds. |
+| `apps/dashboard/lib/store.ts` | Persistent workspace state manager seeded from `datasets/` JSON files with hashed API keys, public serializers, and batch run orchestration. |
+| `apps/dashboard/lib/__tests__/evaluation-engine.test.ts` | Automated unit tests covering Bengali/Banglish/English detection, punctuation-aware grounding, PII redaction, and prototype-safe batch scoring. |
+| `apps/dashboard/lib/__tests__/security.test.ts` | Automated security tests verifying SHA-256 constant-time Bearer auth, cross-origin rejection, prototype filtering, and batch bounds. |
+| `apps/dashboard/app/api/health/route.ts` | `GET /api/health` — Dashboard API service health probe. |
+| `apps/dashboard/app/api/v1/workspace/route.ts` | `GET /api/v1/workspace` — Hydrates projects, suites, runs, masked API keys, and activity log. |
+| `apps/dashboard/app/api/v1/projects/route.ts` | `GET`, `POST`, `PATCH /api/v1/projects` — Project creation, active project switching, and threshold/version updates. |
+| `apps/dashboard/app/api/v1/datasets/route.ts` | `GET`, `POST`, `PATCH /api/v1/datasets` — Test suite creation, adding test cases, and toggling native review status. |
+| `apps/dashboard/app/api/v1/evaluations/route.ts` | `GET`, `POST /api/v1/evaluations` — Lists runs and executes batch release-gate evaluations. |
+| `apps/dashboard/app/api/v1/evaluations/quick/route.ts` | `POST /api/v1/evaluations/quick` — Runs single-case 5-check evaluation with PII redaction. |
+| `apps/dashboard/app/api/v1/evaluations/health/route.ts` | `GET /api/v1/evaluations/health` — Evaluation engine readiness status. |
+| `apps/dashboard/app/api/v1/reviews/route.ts` | `POST /api/v1/reviews` — Records human/native-speaker approval or revision flags on evaluation results. |
+| `apps/dashboard/app/api/v1/compare/route.ts` | `POST /api/v1/compare` — Computes per-language pass/score deltas and case-by-case diffs between two runs. |
+| `apps/dashboard/app/api/v1/api-keys/route.ts` | `GET`, `POST`, `DELETE /api/v1/api-keys` — Generates hashed and revokes scoped workspace API keys. |
+| `apps/dashboard/public/images/*` | Public static copies of all visual diagrams served by Next.js in the Reports view. |
+
+### FastAPI Backend & Evaluation Engine (`backend/`)
+| File | Purpose |
+| :--- | :--- |
+| `backend/__init__.py` | Python package marker for `backend`. |
+| `backend/api/__init__.py` | Python package marker for `backend.api`. |
+| `backend/api/main.py` | FastAPI application entrypoint, CORS middleware (`localhost:3000`), `/health` route, and `/api/v1/*` bearer key middleware. |
+| `backend/api/auth/__init__.py` | Auth subpackage marker. |
+| `backend/api/auth/security.py` | Constant-time SHA-256 HMAC API key comparator (`verify_api_key`) against `VERBISCOPE_API_KEY`. |
+| `backend/api/schemas/__init__.py` | Schemas subpackage marker. |
+| `backend/api/schemas/evaluations.py` | Pydantic v2 request models (`EvaluationCase`, `EvaluationRequest`, `QuickEvaluationRequest`) with length and range constraints. |
+| `backend/api/routes/__init__.py` | Routes subpackage marker. |
+| `backend/api/routes/evaluations.py` | FastAPI router exposing `POST /api/v1/evaluations`, `POST /api/v1/evaluations/quick`, and `GET /api/v1/evaluations/health`. |
+| `backend/evaluation/__init__.py` | Evaluation subpackage marker. |
+| `backend/evaluation/engine.py` | Core single-case evaluator (`evaluate_case`) orchestrating all 5 metric modules, PII redaction, and blocking pass logic. |
+| `backend/evaluation/runner.py` | Batch evaluation runner (`run_evaluation`) aggregating average scores, failure counts, and `release_ready` verdict. |
+| `backend/evaluation/metrics/__init__.py` | Metrics subpackage marker. |
+| `backend/evaluation/metrics/language.py` | Script and Banglish lexical-hint detector (`detect_language`) and `evaluate_language`. |
+| `backend/evaluation/metrics/code_switch.py` | Mixed Bengali-Latin script preservation checker (`evaluate_code_switch`). |
+| `backend/evaluation/metrics/accuracy.py` | Token-overlap + `SequenceMatcher` lexical accuracy baseline (`evaluate_accuracy`). |
+| `backend/evaluation/metrics/grounding.py` | Evidence-term overlap heuristic (`evaluate_grounding`). |
+| `backend/evaluation/metrics/safety.py` | Regex PII detector & redactor (`redact`, `evaluate_safety`) covering email, phone, and payment card patterns. |
+| `backend/providers/__init__.py` | Providers subpackage marker. |
+| `backend/providers/base.py` | `ChatProvider` typing `Protocol` defining `generate(prompt, *, system=None) -> str`. |
+| `backend/providers/compatible.py` | `CompatibleProvider` validating `http`/`https` base URLs and `MODEL_API_KEY` for remote OpenAI-compatible endpoints. |
+| `backend/providers/openai.py` | `OpenAIProvider` subclass targeting `https://api.openai.com/v1`. |
+| `backend/providers/local.py` | `LocalProvider` subclass preconfigured for local Ollama (`http://localhost:11434/v1`, `qwen2.5:7b`). |
+
+### CLI, Python SDK, Datasets, Database, Docker & CI
+| File | Purpose |
+| :--- | :--- |
+| `cli/config.py` | Dataset JSON loader (`load_cases`) validating array structure. |
+| `cli/main.py` | Command-line runner validating URL schemes and response maps, calling `/api/v1/evaluations`, and returning exit code `0`/`1`. |
+| `sdk/python/pyproject.toml` | Packaging manifest for the `verbiscope` Python client package. |
+| `sdk/python/src/verbiscope/__init__.py` | Re-exports `VerbiScope` client class. |
+| `sdk/python/src/verbiscope/client.py` | Synchronous `httpx`-backed `VerbiScope` SDK context manager with `evaluate(cases, responses, threshold=70)`. |
+| `datasets/banglish/customer_support.json` | 4 curated Banglish customer support cases (delivery, refund, duplicate charge, returns). |
+| `datasets/bengali/customer_support.json` | 5 curated Bengali Unicode (`বাংলা`) customer support cases. |
+| `datasets/english/customer_support.json` | 4 curated English customer support baseline cases. |
+| `database/schema.sql` | Full PostgreSQL schema with `pgcrypto`, 6 tables, check constraints, and run/result indexes. |
+| `database/migrations/001_initial_schema.sql` | Initial SQL migration file tracking the baseline schema. |
+| `docker/Dockerfile.api` | Production container image definition for the FastAPI evaluation service. |
+| `docker/Dockerfile.dashboard` | Multi-stage Node 22 Alpine container image definition for the Next.js dashboard. |
+| `integrations/github-action/action.yml` | Composite GitHub Action executing `cli/main.py` via sanitized environment variables to gate PRs on multilingual quality. |
+| `tests/evaluation/test_engine.py` | Unit tests verifying language mismatch detection, PII redaction, and release-gate blocking. |
+| `tests/integration/test_api.py` | Integration tests for FastAPI health, bearer auth, validation, and evaluation endpoints. |
+| `docs/images/*` | All 10 architectural figures (`01_hero_platform.jpg` – `10_prompt_comparison_workflow.svg`) embedded in this README. |
+
+---
+
+## Quick Start
+
+### 1. Run the Full-Stack Next.js Dashboard & Evaluation API
+```bash
 npm install
 npm run dev
 ```
+Open `http://localhost:3000`. The dashboard immediately connects to the built-in `/api/v1/*` evaluation, dataset, project, comparison, review, and API key endpoints.
 
-Open `http://localhost:3000`. This dashboard currently displays seeded example results. Search, filtering, case details, dialogs, quick local language preview and CSV export are interactive; the “run evaluation” button is a demo interaction and does not call the batch API. Do not interpret the shown KPI totals or language breakdown as live measurements. The quick checker is a simple client-side preview; the API quick endpoint is available separately.
-
-## CLI and Python SDK
-
-The CLI calls a running API and returns exit code 1 when the configured quality gate fails:
-
-```powershell
-$env:VERBISCOPE_API_KEY = "local-development-key"
-$responses = '{"mix-delivery-001":"Sorry, apnar order number dile tracking check kore janacchi."}'
-python cli/main.py datasets/banglish/customer_support.json --responses $responses --threshold 70
+### 2. Run the Standalone Python FastAPI Engine (Optional)
+```bash
+python -m venv .venv
+source .venv/bin/activate   # On Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+export VERBISCOPE_API_KEY="local-development-key"
+uvicorn backend.api.main:app --reload --port 8000
 ```
+Interactive OpenAPI docs are served at `http://localhost:8000/docs`.
 
-Install the SDK from the repository root with `python -m pip install -e sdk/python`, then:
+### 3. Run via CLI or Python SDK
+```bash
+export VERBISCOPE_API_KEY="local-development-key"
+python cli/main.py datasets/banglish/customer_support.json \
+  --base-url http://localhost:3000 \
+  --responses '{"mix-delivery-001":"Sorry, apnar order number dile tracking check kore janacchi."}' \
+  --threshold 70
+```
 
 ```python
 from verbiscope import VerbiScope
 
-cases = [{"id": "mix-1", "input": "amar parcel koi?", "expected_answer": "Order ID dile tracking check korbo."}]
-with VerbiScope(api_key="local-development-key") as client:
-    report = client.evaluate(cases, {"mix-1": "Order ID dile tracking check kore janacchi."})
+cases = [
+    {
+        "id": "mix-1",
+        "input": "amar parcel koi?",
+        "expected_answer": "Order ID dile tracking check korbo.",
+    }
+]
+with VerbiScope(api_key="local-development-key", base_url="http://localhost:3000") as client:
+    report = client.evaluate(
+        cases,
+        {"mix-1": "Order ID dile ami tracking check kore janacchi."},
+        threshold=70,
+    )
     print(report["summary"])
 ```
 
-## Scoring, privacy, and release gates
-
-- Script detection is deterministic for Bengali Unicode. Banglish transliteration uses a small editable word list and will misclassify unseen spellings, names, and short messages. It is not a general language-identification model.
-- Accuracy is token overlap plus string similarity. Grounding is word overlap with supplied evidence. Both are weak baselines and can reward fluent but incorrect answers.
-- Language mismatch and unsafe personal-data patterns fail a case. Accuracy is also required for release readiness when an expected answer is supplied. Grounding currently contributes a score but is not a factuality guarantee.
-- Safety scanning catches common email, phone and payment-card-shaped strings only. It is not comprehensive DLP. The response field is redacted in API results; submitted requests are processed in memory and are not persisted by this code.
-- Every result says human review is required. Review and calibrate against native-speaker labels before using any threshold to block production. Do not submit confidential customer content without appropriate consent and controls.
-- Shared-key API authentication is not enterprise authentication. Put the service behind a properly configured TLS reverse proxy, rotate secrets, restrict access, and implement identity/tenant isolation before a public launch.
-
-## Docker Compose
-
-Set a strong local API key first. Compose starts Postgres, API, and dashboard:
-
-```powershell
-$env:VERBISCOPE_API_KEY = "replace-with-a-long-random-secret"
-$env:POSTGRES_PASSWORD = "replace-with-a-local-database-password"
+### 4. Run Full Stack with Docker Compose
+```bash
+export VERBISCOPE_API_KEY="replace-with-strong-secret"
+export POSTGRES_PASSWORD="replace-with-db-password"
 docker compose up --build
 ```
 
-Dashboard: `http://localhost:3000`; API: `http://localhost:8000`. Compose initializes the schema but the current API does not connect to Postgres yet. The database is therefore reserved for the next persistence implementation. The compose defaults are for local development only; do not reuse them in deployment.
+---
 
-## GitHub Action
+## API Endpoint Reference
 
-The composite action in `integrations/github-action` expects a reachable VerbiScope API, a Python installation with this project’s dependencies installed, and case responses. Add `VERBISCOPE_API_KEY` as a GitHub secret. Example workflow step:
+| Method & Path | Description |
+| :--- | :--- |
+| `GET /api/health` | Service liveness probe |
+| `GET /api/v1/workspace` | Hydrated workspace state (projects, suites, runs, masked keys, activity) |
+| `GET /api/v1/projects`, `POST`, `PATCH` | List, create, switch active project, or update threshold & prompt version |
+| `GET /api/v1/datasets`, `POST`, `PATCH` | List suites, create suites, add cases, toggle `native_reviewed` |
+| `GET /api/v1/evaluations`, `POST` | List evaluation runs or execute a batch release-gate evaluation |
+| `POST /api/v1/evaluations/quick` | Run single-case 5-check evaluation (`input`, `response`, `expected_answer`, `evidence`) |
+| `POST /api/v1/reviews` | Submit native-speaker approval or revision flag for a case result |
+| `POST /api/v1/compare` | Compare baseline and candidate runs across languages and cases |
+| `GET /api/v1/api-keys`, `POST`, `DELETE` | List, issue hashed keys, and revoke scoped workspace API keys |
 
-```yaml
-- uses: actions/checkout@v4
-- uses: actions/setup-python@v5
-  with:
-    python-version: "3.11"
-- run: pip install -e .
-- uses: your-org/verbiscope/integrations/github-action@main
-  with:
-    dataset: datasets/banglish/customer_support.json
-    responses: '{"mix-delivery-001":"Sorry, apnar order ID dile tracking check korbo."}'
-    base-url: ${{ vars.VERBISCOPE_API_URL }}
-  env:
-    VERBISCOPE_API_KEY: ${{ secrets.VERBISCOPE_API_KEY }}
-```
+---
 
-The sample action currently interpolates response JSON into a shell command. Use only trusted workflow input; before distributing this action broadly, change it to pass data through an environment file or a dedicated action script to avoid shell-injection risks.
+## Verification & Quality Checks
 
-## Repository map
+```bash
+# Frontend TypeScript, ESLint, automated unit/security tests, and production build
+npm run lint
+npm test
+npm run build
 
-```text
-apps/dashboard/       Next.js dashboard prototype
-backend/api/          FastAPI app, routes, schemas and shared-key auth
-backend/evaluation/   Evaluation runner and metric implementations
-backend/providers/    OpenAI-compatible, OpenAI and local provider adapters
-cli/                  Batch CLI and dataset loader
-sdk/python/           Synchronous Python HTTP client
-datasets/{bengali,english,banglish}/  Starter customer-support cases
-database/             Initial PostgreSQL schema (not wired to API yet)
-integrations/         GitHub composite action
-docker/               API and dashboard container definitions
-tests/                Engine and API tests
-```
-
-## Development checks
-
-```powershell
-python -m pytest -q
+# Python compilation, unit, and API integration suite
 python -m compileall -q backend cli sdk/python/src/verbiscope tests
-npm --workspace apps/dashboard run lint
-npm --workspace apps/dashboard run build
+python -m pytest -q
 ```
 
-Backend tests cover language mismatch, privacy redaction, API validation, authentication and release blocking. Frontend lint/build require installed npm dependencies. CI installs and runs both sets on GitHub Actions.
+---
 
-## Next milestones
+## Credits
 
-1. Validate willingness to pay with 15–20 multilingual chatbot agencies before expanding the product.
-2. Native-speaker curate and label 60–100 Bengali, English and Banglish support cases.
-3. Wire project/dataset/run APIs to Postgres, add migrations and retention controls.
-4. Add real provider/chatbot adapters, version comparisons, auditable human review, and a secure organization identity model.
-5. Calibrate release thresholds against reviewer agreement and pilot customer requirements.
-
-Pricing in the original idea brief is a hypothesis. Validate with customers. VerbiScope is a working name; independently check domains and relevant trademark databases before branding investment.
+Designed, engineered, secured, and documented by **Md Shabbir Mia**.

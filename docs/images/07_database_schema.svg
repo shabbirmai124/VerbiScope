@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" fill="none">
+  <rect width="1120" height="620" rx="16" fill="#F8FAFC"/>
+  <rect x="24" y="24" width="1072" height="572" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="52" y="68" fill="#0F172A" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">VerbiScope Relational Data Model (PostgreSQL Schema)</text>
+  <text x="52" y="94" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="13">6 normalized tables with UUID primary keys, cascading tenant ownership, and audit fields from database/schema.sql</text>
+
+  <!-- Organizations -->
+  <rect x="52" y="130" width="290" height="142" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="52" y="130" width="290" height="36" rx="10" fill="#4F46E5"/>
+  <text x="68" y="153" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">organizations</text>
+  <text x="68" y="188" fill="#0F172A" font-family="ui-monospace, monospace" font-size="12">PK  id : uuid</text>
+  <text x="68" y="212" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    name : text NOT NULL</text>
+  <text x="68" y="236" fill="#64748B" font-family="ui-monospace, monospace" font-size="12">    created_at : timestamptz</text>
+
+  <!-- Projects -->
+  <rect x="415" y="130" width="290" height="164" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="415" y="130" width="290" height="36" rx="10" fill="#4F46E5"/>
+  <text x="431" y="153" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">projects</text>
+  <text x="431" y="188" fill="#0F172A" font-family="ui-monospace, monospace" font-size="12">PK  id : uuid</text>
+  <text x="431" y="212" fill="#4F46E5" font-family="ui-monospace, monospace" font-size="12">FK  organization_id : uuid</text>
+  <text x="431" y="236" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    name : text NOT NULL</text>
+  <text x="431" y="260" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    model_name : text</text>
+  <text x="431" y="282" fill="#64748B" font-family="ui-monospace, monospace" font-size="12">    created_at : timestamptz</text>
+
+  <!-- Datasets -->
+  <rect x="778" y="130" width="290" height="184" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="778" y="130" width="290" height="36" rx="10" fill="#0F766E"/>
+  <text x="794" y="153" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">datasets</text>
+  <text x="794" y="188" fill="#0F172A" font-family="ui-monospace, monospace" font-size="12">PK  id : uuid</text>
+  <text x="794" y="212" fill="#0F766E" font-family="ui-monospace, monospace" font-size="12">FK  project_id : uuid</text>
+  <text x="794" y="236" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    name : text NOT NULL</text>
+  <text x="794" y="260" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    language : bengali|english|banglish</text>
+  <text x="794" y="284" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    native_reviewed : boolean</text>
+  <text x="794" y="304" fill="#64748B" font-family="ui-monospace, monospace" font-size="12">    created_at : timestamptz</text>
+
+  <!-- Evaluation Cases -->
+  <rect x="778" y="366" width="290" height="196" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="778" y="366" width="290" height="36" rx="10" fill="#0F766E"/>
+  <text x="794" y="389" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">evaluation_cases</text>
+  <text x="794" y="424" fill="#0F172A" font-family="ui-monospace, monospace" font-size="12">PK  id : uuid</text>
+  <text x="794" y="448" fill="#0F766E" font-family="ui-monospace, monospace" font-size="12">FK  dataset_id : uuid</text>
+  <text x="794" y="472" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    external_id : text (UNIQUE)</text>
+  <text x="794" y="496" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    input_text : text NOT NULL</text>
+  <text x="794" y="520" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    expected_answer : text</text>
+  <text x="794" y="544" fill="#64748B" font-family="ui-monospace, monospace" font-size="12">    evidence : text</text>
+
+  <!-- Evaluation Runs -->
+  <rect x="415" y="350" width="290" height="212" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="415" y="350" width="290" height="36" rx="10" fill="#1E293B"/>
+  <text x="431" y="373" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">evaluation_runs</text>
+  <text x="431" y="408" fill="#0F172A" font-family="ui-monospace, monospace" font-size="12">PK  id : uuid</text>
+  <text x="431" y="432" fill="#4F46E5" font-family="ui-monospace, monospace" font-size="12">FK  project_id : uuid</text>
+  <text x="431" y="456" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    prompt_version : text</text>
+  <text x="431" y="480" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    threshold : int (0..100)</text>
+  <text x="431" y="504" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    status : queued|running|completed</text>
+  <text x="431" y="528" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    release_ready : boolean</text>
+  <text x="431" y="550" fill="#64748B" font-family="ui-monospace, monospace" font-size="12">    started_at / completed_at</text>
+
+  <!-- Evaluation Results -->
+  <rect x="52" y="330" width="290" height="232" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="52" y="330" width="290" height="36" rx="10" fill="#B45309"/>
+  <text x="68" y="353" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">evaluation_results</text>
+  <text x="68" y="388" fill="#0F172A" font-family="ui-monospace, monospace" font-size="12">PK  id : uuid</text>
+  <text x="68" y="412" fill="#1E293B" font-family="ui-monospace, monospace" font-size="12">FK  run_id : uuid</text>
+  <text x="68" y="436" fill="#0F766E" font-family="ui-monospace, monospace" font-size="12">FK  case_id : uuid</text>
+  <text x="68" y="460" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    response_redacted : text</text>
+  <text x="68" y="484" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    score : int (0..100) | passed</text>
+  <text x="68" y="508" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    checks : jsonb</text>
+  <text x="68" y="532" fill="#334155" font-family="ui-monospace, monospace" font-size="12">    human_review_required : bool</text>
+  <text x="68" y="552" fill="#64748B" font-family="ui-monospace, monospace" font-size="12">    reviewed_by / reviewed_at</text>
+
+  <!-- Connectors -->
+  <path d="M342 200 H415" stroke="#6366F1" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M705 200 H778" stroke="#0F766E" stroke-width="2"/>
+  <path d="M923 314 V366" stroke="#0F766E" stroke-width="2"/>
+  <path d="M560 294 V350" stroke="#4F46E5" stroke-width="2"/>
+  <path d="M415 445 H342" stroke="#B45309" stroke-width="2"/>
+  <path d="M778 510 C740 510 730 582 560 582 C380 582 370 436 342 436" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="5 4"/>
+</svg>

@@ -1,0 +1,12 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getStoredKeyHashes, getWorkspaceState, toPublicWorkspace } from "@/lib/store";
+import { verifyApiAuth } from "@/lib/security";
+
+export async function GET(req: NextRequest) {
+  const state = getWorkspaceState();
+  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  if (!auth.authorized) {
+    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+  }
+  return NextResponse.json(toPublicWorkspace(state));
+}

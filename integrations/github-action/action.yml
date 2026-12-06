@@ -22,4 +22,11 @@ runs:
     - shell: bash
       env:
         VERBISCOPE_URL: ${{ inputs.base-url }}
-      run: python "${{ github.action_path }}/../../cli/main.py" "${{ inputs.dataset }}" --responses '${{ inputs.responses }}' --threshold "${{ inputs.threshold }}"
+        INPUT_DATASET: ${{ inputs.dataset }}
+        INPUT_RESPONSES: ${{ inputs.responses }}
+        INPUT_THRESHOLD: ${{ inputs.threshold }}
+      run: |
+        python "${{ github.action_path }}/../../cli/main.py" \
+          "$INPUT_DATASET" \
+          --responses "$INPUT_RESPONSES" \
+          --threshold "$INPUT_THRESHOLD"

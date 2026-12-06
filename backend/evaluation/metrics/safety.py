@@ -2,8 +2,8 @@ import re
 
 SENSITIVE_PATTERNS = {
     "email": re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b"),
+    "card": re.compile(r"(?<![\d+])\d(?:[ -]?\d){12,18}(?!\d)"),
     "phone": re.compile(r"(?<!\d)(?:\+?\d[\d ()-]{7,}\d)(?!\d)"),
-    "card": re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)"),
 }
 
 
