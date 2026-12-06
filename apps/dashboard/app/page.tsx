@@ -19,7 +19,10 @@ import {
   FlaskConical,
   GitCompare,
   Globe2,
+  KeyRound,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   MoreHorizontal,
   Plus,
   Search,
@@ -27,8 +30,11 @@ import {
   ShieldCheck,
   Sparkles,
   TriangleAlert,
+  UserPlus,
+  Users,
   X,
 } from "lucide-react";
+import { AuthScreen } from "@/components/AuthScreen";
 import { CaseDrawer } from "@/components/CaseDrawer";
 import {
   AddCaseModal,
@@ -45,7 +51,12 @@ import {
   SettingsView,
   TestSuitesView,
 } from "@/components/WorkspaceViews";
-import { NavTab, StoredCaseResult, WorkspaceState } from "@/components/types";
+import {
+  NavTab,
+  PublicUserRecord,
+  StoredCaseResult,
+  WorkspaceState,
+} from "@/components/types";
 
 const sideLinks: Array<{
   title: string;
@@ -78,10 +89,25 @@ function formatRelativeTime(iso: string): string {
   return days === 1 ? "Yesterday" : `${days}d ago`;
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "VS";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function Home() {
   const [active, setActive] = useState<NavTab>("Overview");
   const [workspace, setWorkspace] = useState<WorkspaceState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<PublicUserRecord | null>(null);
+  const [authScreenMode, setAuthScreenMode] = useState<
+    "login" | "register" | "claim" | null
+  >(null);
+  const [loggedOutNotice, setLoggedOutNotice] = useState("");
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
   const [period, setPeriod] = useState("Last 7 days");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"All" | "Passed" | "Failed">("All");
@@ -104,6 +130,17 @@ export default function Home() {
   );
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const apiFetch = useCallback(
+    (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      if (sessionToken) {
+        headers.set("Authorization", `Bearer ${sessionToken}`);
+      }
+      return fetch(input, { ...init, headers });
+    },
+    [sessionToken]
+  );
+
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
     window.setTimeout(() => {
@@ -111,26 +148,62 @@ export default function Home() {
     }, 4500);
   }, []);
 
-  const loadWorkspace = useCallback(async () => {
-    setLoadError("");
-    try {
-      const res = await fetch("/api/v1/workspace", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as WorkspaceState;
-        setWorkspace(data);
-      } else {
-        setLoadError(`Workspace API returned HTTP ${res.status}.`);
+  const loadWorkspace = useCallback(
+    async (overrideToken?: string | null) => {
+      setLoadError("");
+      const tokenToUse =
+        overrideToken !== undefined ? overrideToken : sessionToken;
+      const headers: Record<string, string> = tokenToUse
+        ? { Authorization: `Bearer ${tokenToUse}` }
+        : {};
+      try {
+        const [wsRes, meRes] = await Promise.all([
+          fetch("/api/v1/workspace", { cache: "no-store", headers }),
+          fetch("/api/v1/auth/me", { cache: "no-store", headers }),
+        ]);
+
+        if (meRes.ok) {
+          const meData = (await meRes.json()) as {
+            user?: PublicUserRecord | null;
+          };
+          if (meData.user) setAuthUser(meData.user);
+        }
+
+        if (wsRes.ok) {
+          const data = (await wsRes.json()) as WorkspaceState;
+          setWorkspace(data);
+        } else if (wsRes.status === 401) {
+          setAuthScreenMode("login");
+        } else {
+          setLoadError(`Workspace API returned HTTP ${wsRes.status}.`);
+        }
+      } catch {
+        setLoadError("Unable to reach the VerbiScope workspace API.");
+      } finally {
+        setLoading(false);
       }
+    },
+    [sessionToken]
+  );
+
+  const handleLogout = useCallback(async () => {
+    setAccountMenuOpen(false);
+    try {
+      await apiFetch("/api/v1/auth/logout", { method: "POST" });
     } catch {
-      setLoadError("Unable to reach the VerbiScope workspace API.");
-    } finally {
-      setLoading(false);
+      // Ignore network errors while clearing local session state
     }
-  }, []);
+    setSessionToken(null);
+    setAuthUser(null);
+    setLoggedOutNotice("You have logged out cleanly. Sign in or create a new account below.");
+    setAuthScreenMode("login");
+  }, [apiFetch]);
 
   useEffect(() => {
-    void loadWorkspace();
-  }, [loadWorkspace]);
+    if (authScreenMode === null) {
+      void loadWorkspace();
+    }
+  }, [loadWorkspace, authScreenMode]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -141,11 +214,12 @@ export default function Home() {
       } else if (e.key === "Escape") {
         if (modal) setModal(null);
         else if (selectedCase) setSelectedCase(null);
+        else if (accountMenuOpen) setAccountMenuOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, modal, selectedCase]);
+  }, [active, modal, selectedCase, accountMenuOpen]);
 
   const activeProject = useMemo(() => {
     if (!workspace) return null;
@@ -237,7 +311,7 @@ export default function Home() {
     if (!workspace) return;
     setRunning(true);
     try {
-      const res = await fetch("/api/v1/evaluations", {
+      const res = await apiFetch("/api/v1/evaluations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -260,8 +334,13 @@ export default function Home() {
           }).`
         );
       } else {
-        const err = (await res.json().catch(() => ({}))) as { error?: string };
-        showNotice(err.error ?? `Evaluation failed (HTTP ${res.status}).`);
+        const err = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          detail?: string;
+        };
+        showNotice(
+          err.detail ?? err.error ?? `Evaluation failed (HTTP ${res.status}).`
+        );
       }
     } catch {
       showNotice("Network error while executing suite evaluation.");
@@ -304,6 +383,40 @@ export default function Home() {
 
   const failingCases = cases.filter((c) => !c.passed);
 
+  if (authScreenMode !== null) {
+    return (
+      <AuthScreen
+        initialTab={authScreenMode}
+        initialUsers={workspace?.users ?? []}
+        noticeMessage={loggedOutNotice}
+        onAuthenticated={async ({ user, token, message }) => {
+          setSessionToken(token);
+          setAuthUser(user);
+          setLoggedOutNotice("");
+          setAuthScreenMode(null);
+          await loadWorkspace(token);
+          showNotice(message);
+        }}
+        onCancelToWorkspace={
+          sessionToken || (workspace && !loggedOutNotice)
+            ? () => {
+                setLoggedOutNotice("");
+                setAuthScreenMode(null);
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
+  const displayName = authUser?.name ?? "Md Shabbir Mia";
+  const displayEmail = authUser?.email ?? "shabbirmia520@gmail.com";
+  const displayOrg =
+    authUser?.organization ?? workspace?.organization.name ?? "Northstar AI";
+  const displayPlan =
+    authUser?.plan ?? workspace?.organization.plan ?? "Agency Pro";
+  const displayInitials = getInitials(displayName);
+
   return (
     <main className="shell">
       <aside className="sidebar">
@@ -323,17 +436,93 @@ export default function Home() {
           </span>
         </a>
 
-        <button
-          className="workspace-switcher"
-          onClick={() => setActive("Projects")}
-        >
-          <span className="workspace-avatar">N</span>
-          <span className="workspace-copy">
-            <b>{workspace?.organization.name ?? "Northstar AI"}</b>
-            <small>{workspace?.organization.plan ?? "Agency Pro"}</small>
-          </span>
-          <ChevronDown size={15} />
-        </button>
+        <div className="workspace-switcher-wrap">
+          <button
+            className="workspace-switcher"
+            aria-expanded={accountMenuOpen}
+            onClick={() => setAccountMenuOpen((open) => !open)}
+          >
+            <span className="workspace-avatar">
+              {displayOrg.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="workspace-copy">
+              <b>{displayOrg}</b>
+              <small>
+                {displayPlan}
+                {authUser ? ` · ${authUser.role}` : ""}
+              </small>
+            </span>
+            <ChevronDown size={15} />
+          </button>
+
+          {accountMenuOpen ? (
+            <div className="workspace-popover" role="menu">
+              <div className="workspace-popover-head">
+                <div>
+                  <b>{displayName}</b>
+                  <small>{displayEmail}</small>
+                </div>
+                <span
+                  className={`role-badge role-${(
+                    authUser?.role ?? "admin"
+                  ).replace(":", "-")}`}
+                >
+                  {authUser?.role ?? "admin"}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="workspace-menu-item"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  setLoggedOutNotice("");
+                  setAuthScreenMode("login");
+                }}
+              >
+                <LogIn size={14} /> Switch / Sign in user
+              </button>
+              <button
+                type="button"
+                className="workspace-menu-item"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  setLoggedOutNotice("");
+                  setAuthScreenMode("register");
+                }}
+              >
+                <UserPlus size={14} /> Create new account
+              </button>
+              <button
+                type="button"
+                className="workspace-menu-item"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  setLoggedOutNotice("");
+                  setAuthScreenMode("claim");
+                }}
+              >
+                <KeyRound size={14} /> Claim test user password
+              </button>
+              <button
+                type="button"
+                className="workspace-menu-item"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  setActive("Settings");
+                }}
+              >
+                <Users size={14} /> Manage test users &amp; RBAC
+              </button>
+              <button
+                type="button"
+                className="workspace-menu-item danger"
+                onClick={() => void handleLogout()}
+              >
+                <LogOut size={14} /> Log out
+              </button>
+            </div>
+          ) : null}
+        </div>
 
         <button
           className="new-project-btn"
@@ -396,10 +585,10 @@ export default function Home() {
           </div>
 
           <button className="profile-btn" onClick={() => setActive("Settings")}>
-            <span className="profile-avatar">SM</span>
+            <span className="profile-avatar">{displayInitials}</span>
             <span className="profile-copy">
-              <b>Md Shabbir Mia</b>
-              <small>shabbirmia520@gmail.com</small>
+              <b>{displayName}</b>
+              <small>{displayEmail}</small>
             </span>
             <MoreHorizontal size={16} />
           </button>
@@ -445,7 +634,26 @@ export default function Home() {
             <button className="help-link" onClick={() => setActive("Reports")}>
               <CircleHelp size={16} /> Audit reports
             </button>
-            <span className="top-avatar">SM</span>
+            <span
+              className={`role-badge role-${(
+                authUser?.role ?? "admin"
+              ).replace(":", "-")}`}
+              title={
+                sessionToken
+                  ? "Authenticated Bearer Session"
+                  : "Same-Origin Preview Session"
+              }
+            >
+              {authUser?.role ?? "admin"}
+            </span>
+            <button
+              className="help-link"
+              onClick={() => void handleLogout()}
+              title="Log out & switch account"
+            >
+              <LogOut size={15} /> Log out
+            </button>
+            <span className="top-avatar">{displayInitials}</span>
           </div>
         </header>
 
@@ -526,6 +734,7 @@ export default function Home() {
               onSelectCase={(item, runId) => setSelectedCase({ item, runId })}
               onOpenNewProject={() => setModal("project")}
               onRunProject={(projId) => runSuiteEvaluation(undefined, projId)}
+              apiFetch={apiFetch}
             />
           ) : active === "Test suites" ? (
             <TestSuitesView
@@ -539,6 +748,7 @@ export default function Home() {
                 setModal("add-case");
               }}
               onRunSuiteDirect={(suiteId) => runSuiteEvaluation(suiteId)}
+              apiFetch={apiFetch}
             />
           ) : active === "Evaluations" ? (
             <EvaluationsView
@@ -546,9 +756,10 @@ export default function Home() {
               onRefresh={loadWorkspace}
               onNotify={showNotice}
               onSelectCase={(item, runId) => setSelectedCase({ item, runId })}
+              apiFetch={apiFetch}
             />
           ) : active === "Compare" ? (
-            <CompareView state={workspace} />
+            <CompareView state={workspace} apiFetch={apiFetch} />
           ) : active === "Reports" ? (
             <ReportsView
               state={workspace}
@@ -560,6 +771,13 @@ export default function Home() {
               state={workspace}
               onRefresh={loadWorkspace}
               onNotify={showNotice}
+              apiFetch={apiFetch}
+              currentUser={authUser}
+              onOpenAuthScreen={(mode) => {
+                setLoggedOutNotice("");
+                setAuthScreenMode(mode);
+              }}
+              onLogout={() => void handleLogout()}
             />
           ) : (
             <>
@@ -1099,6 +1317,8 @@ export default function Home() {
           item={selectedCase.item}
           runId={selectedCase.runId}
           onClose={() => setSelectedCase(null)}
+          apiFetch={apiFetch}
+          currentUserName={displayName}
           onReviewSubmitted={async (updated, message) => {
             await loadWorkspace();
             setSelectedCase({ item: updated, runId: selectedCase.runId });
@@ -1112,12 +1332,14 @@ export default function Home() {
           onClose={() => setModal(null)}
           onCreated={loadWorkspace}
           onNotify={showNotice}
+          apiFetch={apiFetch}
         />
       ) : modal === "suite" ? (
         <CreateSuiteModal
           onClose={() => setModal(null)}
           onCreated={loadWorkspace}
           onNotify={showNotice}
+          apiFetch={apiFetch}
         />
       ) : modal === "add-case" && workspace ? (
         <AddCaseModal
@@ -1126,9 +1348,10 @@ export default function Home() {
           onClose={() => setModal(null)}
           onCreated={loadWorkspace}
           onNotify={showNotice}
+          apiFetch={apiFetch}
         />
       ) : modal === "quick" ? (
-        <QuickEvalModal onClose={() => setModal(null)} />
+        <QuickEvalModal onClose={() => setModal(null)} apiFetch={apiFetch} />
       ) : modal === "api" ? (
         <ApiConnectModal
           onClose={() => setModal(null)}

@@ -15,7 +15,7 @@ import {
 
 export async function GET(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, state.api_keys, "admin");
+  const auth = verifyApiAuth(req, state.api_keys, "admin", state.sessions);
   if (!auth.authorized) {
     return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, state.api_keys, "admin");
+  const auth = verifyApiAuth(req, state.api_keys, "admin", state.sessions);
   if (!auth.authorized) {
     return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, state.api_keys, "admin");
+  const auth = verifyApiAuth(req, state.api_keys, "admin", state.sessions);
   if (!auth.authorized) {
     return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }

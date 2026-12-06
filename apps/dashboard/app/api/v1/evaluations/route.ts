@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createBatchRunAndPersist,
   generateRealisticResponsesForSuite,
-  getStoredKeyHashes,
   getWorkspaceState,
 } from "@/lib/store";
 import { detectLanguage } from "@/lib/evaluation-engine";
@@ -17,18 +16,29 @@ import {
 
 export async function GET(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(req, state.api_keys, "read", state.sessions);
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json(
+      { detail: auth.reason },
+      { status: auth.status ?? 401 }
+    );
   }
   return NextResponse.json({ runs: state.runs });
 }
 
 export async function POST(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(
+    req,
+    state.api_keys,
+    "evaluations:write",
+    state.sessions
+  );
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json(
+      { detail: auth.reason },
+      { status: auth.status ?? 401 }
+    );
   }
 
   try {

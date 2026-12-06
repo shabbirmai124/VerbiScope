@@ -2196,3 +2196,310 @@ tbody tr:hover {
     width: 100%;
   }
 }
+
+/* ==================== WORKSPACE SWITCHER POPOVER & ROLE BADGES ==================== */
+.workspace-switcher-wrap {
+  position: relative;
+}
+
+.workspace-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.22);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+.workspace-popover-head b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.workspace-popover-head small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  word-break: break-all;
+}
+
+.workspace-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.workspace-menu-item:hover {
+  background: var(--surface-subtle);
+}
+
+.workspace-menu-item.danger {
+  color: #b91c1c;
+}
+
+.workspace-menu-item.danger:hover {
+  background: #fef2f2;
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.role-badge.role-admin {
+  background: #ede9fe;
+  color: #5b21b6;
+  border-color: #ddd6fe;
+}
+
+.role-badge.role-reviewer {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.role-badge.role-evaluations-write {
+  background: #e0f2fe;
+  color: #075985;
+  border-color: #bae6fd;
+}
+
+.role-badge.role-viewer {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+/* ==================== AUTH PORTAL & TEST USER DIRECTORY ==================== */
+.auth-shell {
+  min-height: 100vh;
+  background: radial-gradient(circle at top left, rgba(98, 85, 217, 0.08), transparent 45%),
+    var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+}
+
+.auth-layout {
+  width: 100%;
+  max-width: 1020px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.auth-card,
+.auth-directory-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 26px;
+  box-shadow: 0 20px 44px -22px rgba(15, 23, 42, 0.16);
+}
+
+.auth-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.auth-head h1 {
+  margin: 6px 0 6px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.auth-tabs {
+  margin: 18px 0 16px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.auth-directory-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.auth-directory-head h2 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.auth-directory-head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.test-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.test-user-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  border-radius: 12px;
+  padding: 11px 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.test-user-item:hover,
+.test-user-item.selected {
+  border-color: var(--brand);
+  background: #f5f3ff;
+}
+
+.test-user-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.test-user-top strong {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.test-user-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.test-user-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.test-user-item small {
+  font-size: 11.5px;
+  color: var(--ink-subtle);
+}
+
+.auth-security-note {
+  margin-top: 14px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+/* ==================== SETTINGS AUTH TESTING PANEL ==================== */
+.auth-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.auth-status-strip > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-probe-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.user-create-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr 1fr 0.95fr 1fr auto;
+  gap: 8px;
+  margin-bottom: 14px;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+  .user-create-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

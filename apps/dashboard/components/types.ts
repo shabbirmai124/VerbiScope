@@ -133,9 +133,24 @@ export interface ApiKeyRecord {
   last_used_at: string | null;
 }
 
+export type UserRole = "admin" | "reviewer" | "evaluations:write" | "viewer";
+
+export interface PublicUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  organization: string;
+  plan: string;
+  password_set: boolean;
+  active: boolean;
+  created_at: string;
+  last_login_at: string | null;
+}
+
 export interface ActivityRecord {
   id: string;
-  type: "run" | "review" | "suite" | "project" | "key";
+  type: "run" | "review" | "suite" | "project" | "key" | "auth";
   title: string;
   detail: string;
   timestamp: string;
@@ -153,5 +168,6 @@ export interface WorkspaceState {
   suites: DatasetSuiteRecord[];
   runs: EvaluationRunRecord[];
   api_keys: ApiKeyRecord[];
+  users: PublicUserRecord[];
   activity: ActivityRecord[];
 }

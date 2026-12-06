@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getStoredKeyHashes,
+  findUserById,
   getWorkspaceState,
   ReviewDecision,
   saveWorkspaceState,
@@ -21,9 +21,17 @@ const ALLOWED_DECISIONS = new Set<ReviewDecision>([
 
 export async function POST(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(
+    req,
+    state.api_keys,
+    "reviews:write",
+    state.sessions
+  );
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json(
+      { detail: auth.reason },
+      { status: auth.status ?? 401 }
+    );
   }
 
   try {
@@ -59,9 +67,12 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date().toISOString();
+    const signedUser = auth.userId ? findUserById(state, auth.userId) : undefined;
     target.review_status = rawDecision;
     target.reviewed_by =
-      sanitizeString(body?.reviewer, MAX_SHORT_LENGTH) || "Shabbir Mia";
+      sanitizeString(body?.reviewer, MAX_SHORT_LENGTH) ||
+      signedUser?.name ||
+      "Md Shabbir Mia";
     target.reviewed_at = now;
     if (body?.notes !== undefined) {
       target.review_notes = sanitizeString(body.notes, MAX_TEXT_LENGTH) ?? "";

@@ -9,6 +9,8 @@ interface CaseDrawerProps {
   runId: string;
   onClose: () => void;
   onReviewSubmitted: (updated: StoredCaseResult, message: string) => void;
+  apiFetch?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+  currentUserName?: string;
 }
 
 export function CaseDrawer({
@@ -16,8 +18,10 @@ export function CaseDrawer({
   runId,
   onClose,
   onReviewSubmitted,
+  apiFetch = fetch,
+  currentUserName = "Md Shabbir Mia",
 }: CaseDrawerProps) {
-  const [reviewer, setReviewer] = useState(item.reviewed_by || "Md Shabbir Mia");
+  const [reviewer, setReviewer] = useState(item.reviewed_by || currentUserName);
   const [notes, setNotes] = useState(item.review_notes || "");
   const [submitting, setSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState("");
@@ -26,7 +30,7 @@ export function CaseDrawer({
     setSubmitting(true);
     setReviewError("");
     try {
-      const res = await fetch("/api/v1/reviews", {
+      const res = await apiFetch("/api/v1/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,8 +48,15 @@ export function CaseDrawer({
           `Marked ${item.id} as ${decision === "approved" ? "approved" : "flagged for revision"}.`
         );
       } else {
-        const err = (await res.json().catch(() => ({}))) as { error?: string };
-        setReviewError(err.error ?? `Review submission failed (HTTP ${res.status}).`);
+        const err = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          detail?: string;
+        };
+        setReviewError(
+          err.detail ??
+            err.error ??
+            `Review submission failed (HTTP ${res.status}).`
+        );
       }
     } catch {
       setReviewError("Network error while saving review.");

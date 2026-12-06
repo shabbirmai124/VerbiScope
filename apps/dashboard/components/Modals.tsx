@@ -4,16 +4,20 @@ import { useState } from "react";
 import { ArrowRight, CheckCircle2, Sparkles, X, XCircle } from "lucide-react";
 import { DatasetSuiteRecord, NavTab, StoredCaseResult } from "./types";
 
+type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
 interface ProjectModalProps {
   onClose: () => void;
   onCreated: () => Promise<void>;
   onNotify: (msg: string) => void;
+  apiFetch?: FetchFn;
 }
 
 export function CreateProjectModal({
   onClose,
   onCreated,
   onNotify,
+  apiFetch = fetch,
 }: ProjectModalProps) {
   const [name, setName] = useState("");
   const [modelName, setModelName] = useState("OpenAI GPT-4o");
@@ -28,7 +32,7 @@ export function CreateProjectModal({
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/projects", {
+      const res = await apiFetch("/api/v1/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -43,6 +47,9 @@ export function CreateProjectModal({
         await onCreated();
         onNotify(`Project “${name}” created and set active.`);
         onClose();
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { detail?: string };
+        onNotify(err.detail ?? `Unable to create project (HTTP ${res.status}).`);
       }
     } finally {
       setSaving(false);
@@ -147,12 +154,14 @@ interface SuiteModalProps {
   onClose: () => void;
   onCreated: () => Promise<void>;
   onNotify: (msg: string) => void;
+  apiFetch?: FetchFn;
 }
 
 export function CreateSuiteModal({
   onClose,
   onCreated,
   onNotify,
+  apiFetch = fetch,
 }: SuiteModalProps) {
   const [name, setName] = useState("");
   const [language, setLanguage] = useState<
@@ -165,7 +174,7 @@ export function CreateSuiteModal({
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/datasets", {
+      const res = await apiFetch("/api/v1/datasets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -179,6 +188,9 @@ export function CreateSuiteModal({
         await onCreated();
         onNotify(`Test suite “${name}” created with starter case.`);
         onClose();
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { detail?: string };
+        onNotify(err.detail ?? `Unable to create suite (HTTP ${res.status}).`);
       }
     } finally {
       setSaving(false);
@@ -265,6 +277,7 @@ interface AddCaseModalProps {
   onClose: () => void;
   onCreated: () => Promise<void>;
   onNotify: (msg: string) => void;
+  apiFetch?: FetchFn;
 }
 
 export function AddCaseModal({
@@ -273,6 +286,7 @@ export function AddCaseModal({
   onClose,
   onCreated,
   onNotify,
+  apiFetch = fetch,
 }: AddCaseModalProps) {
   const [suiteId, setSuiteId] = useState(defaultSuiteId || suites[0]?.id || "");
   const [language, setLanguage] = useState<
@@ -287,7 +301,7 @@ export function AddCaseModal({
     if (!input.trim() || !suiteId) return;
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/datasets", {
+      const res = await apiFetch("/api/v1/datasets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -305,6 +319,9 @@ export function AddCaseModal({
         await onCreated();
         onNotify("New multilingual test case added to suite.");
         onClose();
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { detail?: string };
+        onNotify(err.detail ?? `Unable to add test case (HTTP ${res.status}).`);
       }
     } finally {
       setSaving(false);
@@ -412,9 +429,13 @@ export function AddCaseModal({
 
 interface QuickEvalModalProps {
   onClose: () => void;
+  apiFetch?: typeof fetch;
 }
 
-export function QuickEvalModal({ onClose }: QuickEvalModalProps) {
+export function QuickEvalModal({
+  onClose,
+  apiFetch = fetch,
+}: QuickEvalModalProps) {
   const [inputText, setInputText] = useState(
     "amar parcel ta ekhono asheni, update pabo?"
   );
@@ -439,7 +460,7 @@ export function QuickEvalModal({ onClose }: QuickEvalModalProps) {
     setLoading(true);
     setEvalError("");
     try {
-      const res = await fetch("/api/v1/evaluations/quick", {
+      const res = await apiFetch("/api/v1/evaluations/quick", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -453,8 +474,13 @@ export function QuickEvalModal({ onClose }: QuickEvalModalProps) {
         const data = (await res.json()) as StoredCaseResult;
         setResult(data);
       } else {
-        const err = (await res.json().catch(() => ({}))) as { error?: string };
-        setEvalError(err.error ?? `Quick evaluation failed (HTTP ${res.status}).`);
+        const err = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          detail?: string;
+        };
+        setEvalError(
+          err.detail ?? err.error ?? `Quick evaluation failed (HTTP ${res.status}).`
+        );
       }
     } catch {
       setEvalError("Network error contacting /api/v1/evaluations/quick.");

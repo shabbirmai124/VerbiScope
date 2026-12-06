@@ -7,6 +7,7 @@ import {
   evaluateCase,
   runEvaluation,
 } from "./evaluation-engine";
+import { hashApiKey, UserRole } from "./security";
 
 export type ReviewDecision = "pending" | "approved" | "flagged";
 
@@ -83,9 +84,34 @@ export interface ApiKeyRecord {
   last_used_at: string | null;
 }
 
+export interface UserAccountRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  organization: string;
+  plan: string;
+  password_hash: string | null;
+  password_set: boolean;
+  active: boolean;
+  created_at: string;
+  last_login_at: string | null;
+}
+
+export type PublicUserRecord = Omit<UserAccountRecord, "password_hash">;
+
+export interface SessionRecord {
+  id: string;
+  user_id: string;
+  token_hash: string;
+  role: UserRole;
+  expires_at: string;
+  created_at: string;
+}
+
 export interface ActivityRecord {
   id: string;
-  type: "run" | "review" | "suite" | "project" | "key";
+  type: "run" | "review" | "suite" | "project" | "key" | "auth";
   title: string;
   detail: string;
   timestamp: string;
@@ -103,10 +129,12 @@ export interface WorkspaceState {
   suites: DatasetSuiteRecord[];
   runs: EvaluationRunRecord[];
   api_keys: ApiKeyRecord[];
+  users: UserAccountRecord[];
+  sessions: SessionRecord[];
   activity: ActivityRecord[];
 }
 
-const PERSIST_PATH = "/tmp/verbiscope-workspace-v4.json";
+const PERSIST_PATH = "/tmp/verbiscope-workspace-v5.json";
 
 function loadRepoDatasets(): {
   banglish: DatasetCaseRecord[];
@@ -678,6 +706,61 @@ function createSeedState(): WorkspaceState {
         last_used_at: new Date(Date.now() - 6 * 3600_000).toISOString(),
       },
     ],
+    users: [
+      {
+        id: "usr-shabbir-admin",
+        name: "Md Shabbir Mia",
+        email: "shabbirmia520@gmail.com",
+        role: "admin",
+        organization: "Northstar AI",
+        plan: "Agency Pro",
+        password_hash: null,
+        password_set: false,
+        active: true,
+        created_at: new Date(Date.now() - 14 * 86400_000).toISOString(),
+        last_login_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
+      },
+      {
+        id: "usr-nadia-reviewer",
+        name: "Nadia Rahman",
+        email: "nadia.linguist@northstar.example",
+        role: "reviewer",
+        organization: "Northstar AI",
+        plan: "Agency Pro",
+        password_hash: null,
+        password_set: false,
+        active: true,
+        created_at: new Date(Date.now() - 12 * 86400_000).toISOString(),
+        last_login_at: new Date(Date.now() - 24 * 3600_000).toISOString(),
+      },
+      {
+        id: "usr-arjun-qa",
+        name: "Arjun Mehta",
+        email: "arjun.qa@northstar.example",
+        role: "evaluations:write",
+        organization: "Northstar AI",
+        plan: "Agency Pro",
+        password_hash: null,
+        password_set: false,
+        active: true,
+        created_at: new Date(Date.now() - 9 * 86400_000).toISOString(),
+        last_login_at: new Date(Date.now() - 48 * 3600_000).toISOString(),
+      },
+      {
+        id: "usr-zara-viewer",
+        name: "Zara Khan",
+        email: "zara.client@northstar.example",
+        role: "viewer",
+        organization: "Northstar AI",
+        plan: "Agency Pro",
+        password_hash: null,
+        password_set: false,
+        active: true,
+        created_at: new Date(Date.now() - 6 * 86400_000).toISOString(),
+        last_login_at: null,
+      },
+    ],
+    sessions: [],
     activity: [
       {
         id: "act-1",
@@ -690,7 +773,7 @@ function createSeedState(): WorkspaceState {
         id: "act-2",
         type: "project",
         title: "Prompt version updated",
-        detail: "v2.4 → v2.5 by Shabbir Mia",
+        detail: "v2.4 → v2.5 by Md Shabbir Mia",
         timestamp: new Date(Date.now() - 3 * 3600_000).toISOString(),
       },
       {
@@ -714,6 +797,8 @@ export function getWorkspaceState(): WorkspaceState {
         fs.readFileSync(PERSIST_PATH, "utf-8")
       ) as WorkspaceState;
       if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.runs)) {
+        if (!Array.isArray(parsed.users)) parsed.users = [];
+        if (!Array.isArray(parsed.sessions)) parsed.sessions = [];
         cachedState = parsed;
         return cachedState;
       }
@@ -864,9 +949,74 @@ export function toPublicApiKeys(keys: ApiKeyRecord[]): ApiKeyRecord[] {
   return keys.map(({ key_hash: _omit, ...rest }) => rest);
 }
 
-export function toPublicWorkspace(state: WorkspaceState): WorkspaceState {
+export function toPublicUser(user: UserAccountRecord): PublicUserRecord {
+  const { password_hash: _omit, ...pub } = user;
+  return pub;
+}
+
+export function toPublicUsers(users: UserAccountRecord[]): PublicUserRecord[] {
+  return users.map(toPublicUser);
+}
+
+export function findUserByEmail(
+  state: WorkspaceState,
+  email: string
+): UserAccountRecord | undefined {
+  const target = email.trim().toLowerCase();
+  return state.users.find((u) => u.email.toLowerCase() === target);
+}
+
+export function findUserById(
+  state: WorkspaceState,
+  userId: string
+): UserAccountRecord | undefined {
+  return state.users.find((u) => u.id === userId);
+}
+
+export function pruneExpiredSessions(state: WorkspaceState): void {
+  const now = Date.now();
+  state.sessions = state.sessions.filter(
+    (s) => new Date(s.expires_at).getTime() > now
+  );
+}
+
+export function createSessionForUser(
+  state: WorkspaceState,
+  user: UserAccountRecord
+): { token: string; session: SessionRecord } {
+  pruneExpiredSessions(state);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 12 * 3600_000);
+  const token = `vs_sess_${crypto.randomBytes(24).toString("hex")}`;
+  const session: SessionRecord = {
+    id: `sess-${crypto.randomUUID().slice(0, 8)}`,
+    user_id: user.id,
+    token_hash: hashApiKey(token),
+    role: user.role,
+    created_at: now.toISOString(),
+    expires_at: expiresAt.toISOString(),
+  };
+  user.last_login_at = now.toISOString();
+  state.sessions.unshift(session);
+  state.sessions = state.sessions.slice(0, 100);
+  return { token, session };
+}
+
+export function revokeSessionByToken(
+  state: WorkspaceState,
+  rawToken: string
+): boolean {
+  const candidateHash = hashApiKey(rawToken);
+  const before = state.sessions.length;
+  state.sessions = state.sessions.filter((s) => s.token_hash !== candidateHash);
+  return state.sessions.length < before;
+}
+
+export function toPublicWorkspace(state: WorkspaceState) {
+  const { sessions: _omitSessions, ...rest } = state;
   return {
-    ...state,
+    ...rest,
     api_keys: toPublicApiKeys(state.api_keys),
+    users: toPublicUsers(state.users),
   };
 }

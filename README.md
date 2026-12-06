@@ -148,15 +148,22 @@ Every directory and file in the repository is documented below:
 | `apps/dashboard/app/page.tsx` | Primary interactive multi-view workspace controller (`Overview`, `Projects`, `Test suites`, `Evaluations`, `Compare`, `Reports`, `Settings`) with `⌘K` search, `Esc` dismissal, period filtering, retry recovery, and safe CSV export. |
 | `apps/dashboard/components/types.ts` | Shared TypeScript interfaces for projects, suites, cases, runs, checks, API keys, and workspace state. |
 | `apps/dashboard/components/CaseDrawer.tsx` | Slide-over inspection drawer displaying all 5 metric breakdowns, redacted response, error feedback, and native-speaker review submission form. |
+| `apps/dashboard/components/AuthScreen.tsx` | Multi-user authentication portal supporting Sign in, Create account, one-time test-user claiming, and clickable role test directory (`admin`, `reviewer`, `evaluations:write`, `viewer`). |
 | `apps/dashboard/components/Modals.tsx` | Interactive modals for creating projects, creating test suites, adding cases, running quick 5-check evaluations with inline validation/error handling, and viewing API connection info. |
-| `apps/dashboard/components/WorkspaceViews.tsx` | Dedicated view components for Projects, Test Suites, Batch Evaluations, Prompt Compare, Reports & Audit Ledger, and Settings/API Keys. |
+| `apps/dashboard/components/WorkspaceViews.tsx` | Dedicated view components for Projects, Test Suites, Batch Evaluations, Prompt Compare, Reports & Audit Ledger, and Settings (Team & Auth test accounts + API Keys). |
 | `apps/dashboard/lib/evaluation-engine.ts` | Deterministic TypeScript evaluation engine implementing language detection, code-switching, punctuation-aware lexical accuracy, evidence grounding, and card-first PII redaction. |
-| `apps/dashboard/lib/security.ts` | Server-side constant-time Bearer auth, same-origin CSRF validation, SHA-256 key hashing, prototype-pollution guards, and payload bounds. |
-| `apps/dashboard/lib/store.ts` | Persistent workspace state manager seeded from `datasets/` JSON files with hashed API keys, public serializers, and batch run orchestration. |
+| `apps/dashboard/lib/security.ts` | Server-side constant-time Bearer auth, salted `scrypt` password hashing, 4-tier RBAC scopes, same-origin CSRF validation, SHA-256 key hashing, prototype-pollution guards, and payload bounds. |
+| `apps/dashboard/lib/store.ts` | Persistent workspace state manager seeded from `datasets/` JSON files with hashed API keys, multi-role test users, session revocation, public serializers, and batch run orchestration. |
 | `apps/dashboard/lib/__tests__/evaluation-engine.test.ts` | Automated unit tests covering Bengali/Hindi/Urdu/Banglish/English detection, punctuation-aware grounding, PII redaction, and prototype-safe batch scoring. |
-| `apps/dashboard/lib/__tests__/security.test.ts` | Automated security tests verifying SHA-256 constant-time Bearer auth, cross-origin rejection, prototype filtering, and batch bounds. |
+| `apps/dashboard/lib/__tests__/security.test.ts` | Automated security tests verifying salted `scrypt` passwords, 4-tier RBAC sessions, SHA-256 constant-time Bearer auth, cross-origin rejection, prototype filtering, and batch bounds. |
 | `apps/dashboard/app/api/health/route.ts` | `GET /api/health` — Dashboard API service health probe. |
-| `apps/dashboard/app/api/v1/workspace/route.ts` | `GET /api/v1/workspace` — Hydrates projects, suites, runs, masked API keys, and activity log. |
+| `apps/dashboard/app/api/v1/auth/me/route.ts` | `GET /api/v1/auth/me` — Returns current authenticated user, active scope, and public test-user directory. |
+| `apps/dashboard/app/api/v1/auth/login/route.ts` | `POST /api/v1/auth/login` — Authenticates active users via `scrypt` and issues Bearer session tokens. |
+| `apps/dashboard/app/api/v1/auth/register/route.ts` | `POST /api/v1/auth/register` — Creates a new account with anti-escalation role enforcement and returns an active session token. |
+| `apps/dashboard/app/api/v1/auth/claim/route.ts` | `POST /api/v1/auth/claim` — One-time initial password setup for unclaimed preview/test accounts. |
+| `apps/dashboard/app/api/v1/auth/logout/route.ts` | `POST /api/v1/auth/logout` — Revokes the active Bearer session token on the server. |
+| `apps/dashboard/app/api/v1/auth/users/route.ts` | `GET`, `POST`, `PATCH`, `DELETE /api/v1/auth/users` — Lists public test accounts and lets workspace admins add, toggle, or remove test users. |
+| `apps/dashboard/app/api/v1/workspace/route.ts` | `GET /api/v1/workspace` — Hydrates projects, suites, runs, masked API keys, public users, and activity log. |
 | `apps/dashboard/app/api/v1/projects/route.ts` | `GET`, `POST`, `PATCH /api/v1/projects` — Project creation, active project switching, and threshold/version updates. |
 | `apps/dashboard/app/api/v1/datasets/route.ts` | `GET`, `POST`, `PATCH /api/v1/datasets` — Test suite creation, adding test cases, and toggling native review status. |
 | `apps/dashboard/app/api/v1/evaluations/route.ts` | `GET`, `POST /api/v1/evaluations` — Lists runs and executes batch release-gate evaluations. |
@@ -278,7 +285,10 @@ docker compose up --build
 | Method & Path | Description |
 | :--- | :--- |
 | `GET /api/health` | Service liveness probe |
-| `GET /api/v1/workspace` | Hydrated workspace state (projects, suites, runs, masked keys, activity) |
+| `GET /api/v1/auth/me` | Active authenticated user, granted scope, and public test-user directory |
+| `POST /api/v1/auth/login`, `register`, `claim`, `logout` | Multi-role user authentication (`scrypt`), self-registration, one-time test user password claim, and session revocation |
+| `GET /api/v1/auth/users`, `POST`, `PATCH`, `DELETE` | Manage role-based test users (`admin`, `reviewer`, `evaluations:write`, `viewer`) |
+| `GET /api/v1/workspace` | Hydrated workspace state (projects, suites, runs, masked keys, public users, activity) |
 | `GET /api/v1/projects`, `POST`, `PATCH` | List, create, switch active project, or update threshold & prompt version |
 | `GET /api/v1/datasets`, `POST`, `PATCH` | List suites, create suites, add cases, toggle `native_reviewed` |
 | `GET /api/v1/evaluations`, `POST` | List evaluation runs or execute a batch release-gate evaluation |

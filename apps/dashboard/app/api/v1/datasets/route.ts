@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   DatasetCaseRecord,
   DatasetSuiteRecord,
-  getStoredKeyHashes,
   getWorkspaceState,
   saveWorkspaceState,
 } from "@/lib/store";
@@ -19,16 +18,19 @@ const ALLOWED_DISPLAY_LANGS = new Set(["Banglish", "বাংলা", "اردو"
 
 export async function GET(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(req, state.api_keys, "read", state.sessions);
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json(
+      { detail: auth.reason },
+      { status: auth.status ?? 401 }
+    );
   }
   return NextResponse.json({ suites: state.suites });
 }
 
 export async function POST(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, state.api_keys, "admin");
+  const auth = verifyApiAuth(req, state.api_keys, "admin", state.sessions);
   if (!auth.authorized) {
     return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }
@@ -182,7 +184,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, state.api_keys, "admin");
+  const auth = verifyApiAuth(req, state.api_keys, "admin", state.sessions);
   if (!auth.authorized) {
     return NextResponse.json({ detail: auth.reason }, { status: auth.status ?? 401 });
   }

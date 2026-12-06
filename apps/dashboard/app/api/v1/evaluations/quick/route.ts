@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  evaluateQuickSingle,
-  getStoredKeyHashes,
-  getWorkspaceState,
-} from "@/lib/store";
+import { evaluateQuickSingle, getWorkspaceState } from "@/lib/store";
 import { MAX_TEXT_LENGTH, sanitizeString, verifyApiAuth } from "@/lib/security";
 
 export async function POST(req: NextRequest) {
   const state = getWorkspaceState();
-  const auth = verifyApiAuth(req, getStoredKeyHashes(state));
+  const auth = verifyApiAuth(
+    req,
+    state.api_keys,
+    "evaluations:write",
+    state.sessions
+  );
   if (!auth.authorized) {
-    return NextResponse.json({ detail: auth.reason }, { status: 401 });
+    return NextResponse.json(
+      { detail: auth.reason },
+      { status: auth.status ?? 401 }
+    );
   }
 
   try {

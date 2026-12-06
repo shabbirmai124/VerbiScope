@@ -11,23 +11,32 @@ import {
   GitCompare,
   KeyRound,
   Layers,
+  LogOut,
   Plus,
   ShieldCheck,
   Trash2,
+  UserCheck,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import {
   DatasetSuiteRecord,
   EvaluationRunRecord,
   ProjectRecord,
+  PublicUserRecord,
   StoredCaseResult,
+  UserRole,
   WorkspaceState,
 } from "./types";
+
+type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 interface CommonProps {
   state: WorkspaceState;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string) => void;
   onSelectCase: (item: StoredCaseResult, runId: string) => void;
+  apiFetch?: FetchFn;
 }
 
 /* ==================== PROJECTS VIEW ==================== */
@@ -37,6 +46,7 @@ export function ProjectsView({
   onNotify,
   onOpenNewProject,
   onRunProject,
+  apiFetch = fetch,
 }: CommonProps & {
   onOpenNewProject: () => void;
   onRunProject: (projectId: string) => void;
@@ -46,7 +56,7 @@ export function ProjectsView({
   const [editPrompt, setEditPrompt] = useState("");
 
   async function setActiveProject(projectId: string) {
-    const res = await fetch("/api/v1/projects", {
+    const res = await apiFetch("/api/v1/projects", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ active_project_id: projectId }),
@@ -54,11 +64,14 @@ export function ProjectsView({
     if (res.ok) {
       await onRefresh();
       onNotify("Switched active workspace project.");
+    } else {
+      const err = (await res.json().catch(() => ({}))) as { detail?: string };
+      onNotify(err.detail ?? `Unable to switch project (HTTP ${res.status}).`);
     }
   }
 
   async function saveProjectConfig(project: ProjectRecord) {
-    const res = await fetch("/api/v1/projects", {
+    const res = await apiFetch("/api/v1/projects", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -71,6 +84,9 @@ export function ProjectsView({
       setEditingId(null);
       await onRefresh();
       onNotify(`Updated ${project.name} (${editPrompt}, threshold ${editThreshold}%).`);
+    } else {
+      const err = (await res.json().catch(() => ({}))) as { detail?: string };
+      onNotify(err.detail ?? `Unable to save project config (HTTP ${res.status}).`);
     }
   }
 
@@ -209,6 +225,7 @@ export function TestSuitesView({
   onOpenNewSuite,
   onOpenAddCase,
   onRunSuiteDirect,
+  apiFetch = fetch,
 }: CommonProps & {
   onOpenNewSuite: () => void;
   onOpenAddCase: (suiteId: string) => void;
@@ -222,7 +239,7 @@ export function TestSuitesView({
     state.suites.find((s) => s.id === selectedSuiteId) ?? state.suites[0];
 
   async function toggleNativeReviewed(suite: DatasetSuiteRecord) {
-    const res = await fetch("/api/v1/datasets", {
+    const res = await apiFetch("/api/v1/datasets", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -237,6 +254,9 @@ export function TestSuitesView({
           !suite.native_reviewed ? "native speaker reviewed" : "pending review"
         }.`
       );
+    } else {
+      const err = (await res.json().catch(() => ({}))) as { detail?: string };
+      onNotify(err.detail ?? `Unable to update suite (HTTP ${res.status}).`);
     }
   }
 
@@ -411,6 +431,7 @@ export function EvaluationsView({
   onRefresh,
   onNotify,
   onSelectCase,
+  apiFetch = fetch,
 }: CommonProps) {
   const activeProj =
     state.projects.find((p) => p.id === state.active_project_id) ??
@@ -454,7 +475,7 @@ export function EvaluationsView({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/v1/evaluations", {
+      const res = await apiFetch("/api/v1/evaluations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -475,6 +496,9 @@ export function EvaluationsView({
             data.run.release_ready ? "Release ready" : "Release blocked"
           }.`
         );
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { detail?: string };
+        onNotify(err.detail ?? `Batch run failed (HTTP ${res.status}).`);
       }
     } finally {
       setSubmitting(false);
@@ -767,7 +791,13 @@ interface ComparePayload {
   }>;
 }
 
-export function CompareView({ state }: { state: WorkspaceState }) {
+export function CompareView({
+  state,
+  apiFetch = fetch,
+}: {
+  state: WorkspaceState;
+  apiFetch?: FetchFn;
+}) {
   const [baselineId, setBaselineId] = useState(
     state.runs[1]?.id ?? state.runs[0]?.id ?? ""
   );
@@ -778,7 +808,7 @@ export function CompareView({ state }: { state: WorkspaceState }) {
   async function runCompare(bId = baselineId, cId = candidateId) {
     setLoading(true);
     try {
-      const res = await fetch("/api/v1/compare", {
+      const res = await apiFetch("/api/v1/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1185,15 +1215,23 @@ export function ReportsView({
   );
 }
 
-/* ==================== SETTINGS & API KEYS VIEW ==================== */
+/* ==================== SETTINGS, TEAM USERS & API KEYS VIEW ==================== */
 export function SettingsView({
   state,
   onRefresh,
   onNotify,
+  apiFetch = fetch,
+  currentUser,
+  onOpenAuthScreen,
+  onLogout,
 }: {
   state: WorkspaceState;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string) => void;
+  apiFetch?: FetchFn;
+  currentUser?: PublicUserRecord | null;
+  onOpenAuthScreen?: (tab: "login" | "register" | "claim") => void;
+  onLogout?: () => void;
 }) {
   const [keyName, setKeyName] = useState("");
   const [scope, setScope] = useState<"evaluations:write" | "admin">(
@@ -1202,11 +1240,27 @@ export function SettingsView({
   const [newPlainSecret, setNewPlainSecret] = useState("");
   const [creating, setCreating] = useState(false);
 
+  // Add test user state
+  const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [userRole, setUserRole] = useState<UserRole>("reviewer");
+  const [userOrg, setUserOrg] = useState(state.organization.name);
+  const [userPassword, setUserPassword] = useState("");
+  const [addingUser, setAddingUser] = useState(false);
+
+  // Live auth probe state
+  const [probeSummary, setProbeSummary] = useState<{
+    identity: string;
+    scope: string;
+    canWriteEvals: string;
+    canAdmin: string;
+  } | null>(null);
+
   async function createApiKey() {
     if (!keyName.trim()) return;
     setCreating(true);
     try {
-      const res = await fetch("/api/v1/api-keys", {
+      const res = await apiFetch("/api/v1/api-keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: keyName, scope }),
@@ -1217,6 +1271,9 @@ export function SettingsView({
         setKeyName("");
         await onRefresh();
         onNotify("API key created. Copy the secret below now.");
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { detail?: string };
+        onNotify(err.detail ?? `Unable to create API key (HTTP ${res.status}).`);
       }
     } finally {
       setCreating(false);
@@ -1224,13 +1281,111 @@ export function SettingsView({
   }
 
   async function revokeKey(id: string) {
-    const res = await fetch(`/api/v1/api-keys?id=${encodeURIComponent(id)}`, {
+    const res = await apiFetch(`/api/v1/api-keys?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
     if (res.ok) {
       await onRefresh();
       onNotify("API key revoked.");
+    } else {
+      const err = (await res.json().catch(() => ({}))) as { detail?: string };
+      onNotify(err.detail ?? `Unable to revoke API key (HTTP ${res.status}).`);
     }
+  }
+
+  async function addTestUser(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userName.trim() || !userEmail.trim() || userPassword.length < 8) {
+      onNotify("Provide full name, email, and a password (min 8 chars).");
+      return;
+    }
+    setAddingUser(true);
+    try {
+      const res = await apiFetch("/api/v1/auth/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: userName,
+          email: userEmail,
+          role: userRole,
+          organization: userOrg,
+          password: userPassword,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        user?: PublicUserRecord;
+        detail?: string;
+      };
+      if (res.ok && data.user) {
+        setUserName("");
+        setUserEmail("");
+        setUserPassword("");
+        await onRefresh();
+        onNotify(
+          `Test user ${data.user.name} (${data.user.role}) created and ready to log in.`
+        );
+      } else {
+        onNotify(data.detail ?? `Unable to add test user (HTTP ${res.status}).`);
+      }
+    } finally {
+      setAddingUser(false);
+    }
+  }
+
+  async function toggleUserActive(u: PublicUserRecord) {
+    const res = await apiFetch("/api/v1/auth/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: u.id, active: !u.active }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { detail?: string };
+    if (res.ok) {
+      await onRefresh();
+      onNotify(`${u.name} ${u.active ? "deactivated" : "reactivated"}.`);
+    } else {
+      onNotify(data.detail ?? `Unable to update user (HTTP ${res.status}).`);
+    }
+  }
+
+  async function removeTestUser(id: string) {
+    const res = await apiFetch(
+      `/api/v1/auth/users?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+    const data = (await res.json().catch(() => ({}))) as { detail?: string };
+    if (res.ok) {
+      await onRefresh();
+      onNotify("Test user removed.");
+    } else {
+      onNotify(data.detail ?? `Unable to delete user (HTTP ${res.status}).`);
+    }
+  }
+
+  async function runAuthDiagnostic() {
+    const meRes = await apiFetch("/api/v1/auth/me");
+    const meData = (await meRes.json().catch(() => ({}))) as {
+      user?: PublicUserRecord;
+      scope?: string;
+      preview_mode?: boolean;
+    };
+    const keyRes = await apiFetch("/api/v1/api-keys");
+    const evalRes = await apiFetch("/api/v1/evaluations/quick", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input: "hello", response: "hello there" }),
+    });
+
+    setProbeSummary({
+      identity: meData.user
+        ? `${meData.user.name} (${meData.user.role})${
+            meData.preview_mode ? " · Same-Origin Preview" : " · Bearer Session"
+          }`
+        : "Unauthenticated",
+      scope: meData.scope ?? `HTTP ${meRes.status}`,
+      canWriteEvals: evalRes.ok ? "Allowed (200)" : `Denied (${evalRes.status})`,
+      canAdmin: keyRes.ok ? "Allowed (200)" : `Denied (${keyRes.status})`,
+    });
+    onNotify("Live authentication & RBAC check completed.");
   }
 
   function copyText(val: string, label: string) {
@@ -1245,6 +1400,174 @@ export function SettingsView({
   return (
     <div className="settings-layout">
       <section className="panel view-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Team &amp; Authentication Test Accounts</h2>
+            <p>
+              Add test users across roles, switch accounts, create new
+              accounts, or verify live RBAC permissions.
+            </p>
+          </div>
+          <div className="heading-actions">
+            <button
+              className="button button-secondary"
+              onClick={runAuthDiagnostic}
+            >
+              <ShieldCheck size={14} /> Test Auth &amp; RBAC
+            </button>
+            {onOpenAuthScreen ? (
+              <button
+                className="button button-secondary"
+                onClick={() => onOpenAuthScreen("register")}
+              >
+                <UserPlus size={14} /> Create account
+              </button>
+            ) : null}
+            {onLogout ? (
+              <button className="button button-primary" onClick={onLogout}>
+                <LogOut size={14} /> Log out &amp; switch user
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {currentUser ? (
+          <div className="auth-status-strip">
+            <div>
+              <Users size={15} />
+              <span>
+                Active session: <b>{currentUser.name}</b> ({currentUser.email}) ·{" "}
+                <span
+                  className={`role-badge role-${currentUser.role.replace(":", "-")}`}
+                >
+                  {currentUser.role}
+                </span>
+              </span>
+            </div>
+            {probeSummary ? (
+              <div className="auth-probe-pills">
+                <span>Scope: <code>{probeSummary.scope}</code></span>
+                <span>Evals: <b>{probeSummary.canWriteEvals}</b></span>
+                <span>Admin: <b>{probeSummary.canAdmin}</b></span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <form className="user-create-grid" onSubmit={addTestUser}>
+          <input
+            className="modal-input"
+            placeholder="Full name (e.g. Tariq Hasan)"
+            value={userName}
+            onChange={(e) => setUserName(e.target.value)}
+            required
+          />
+          <input
+            className="modal-input"
+            type="email"
+            placeholder="Email (e.g. tariq@northstar.example)"
+            value={userEmail}
+            onChange={(e) => setUserEmail(e.target.value)}
+            required
+          />
+          <input
+            className="modal-input"
+            placeholder="Organization"
+            value={userOrg}
+            onChange={(e) => setUserOrg(e.target.value)}
+            required
+          />
+          <select
+            className="modal-input"
+            value={userRole}
+            onChange={(e) => setUserRole(e.target.value as UserRole)}
+          >
+            <option value="reviewer">reviewer</option>
+            <option value="evaluations:write">evaluations:write</option>
+            <option value="viewer">viewer (read-only)</option>
+            <option value="admin">admin</option>
+          </select>
+          <input
+            className="modal-input"
+            type="password"
+            minLength={8}
+            placeholder="Password (min 8 chars)"
+            value={userPassword}
+            onChange={(e) => setUserPassword(e.target.value)}
+            required
+          />
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={addingUser}
+          >
+            <UserPlus size={14} /> {addingUser ? "Adding…" : "Add test user"}
+          </button>
+        </form>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>USER</th>
+                <th>EMAIL</th>
+                <th>ORGANIZATION</th>
+                <th>ROLE</th>
+                <th>PASSWORD</th>
+                <th>STATUS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(state.users ?? []).map((u) => (
+                <tr key={u.id}>
+                  <td>
+                    <b>{u.name}</b>
+                  </td>
+                  <td>
+                    <code>{u.email}</code>
+                  </td>
+                  <td>{u.organization}</td>
+                  <td>
+                    <span className={`role-badge role-${u.role.replace(":", "-")}`}>
+                      {u.role}
+                    </span>
+                  </td>
+                  <td>
+                    {u.password_set ? (
+                      <span className="result-pill passed">
+                        <UserCheck size={11} /> Set
+                      </span>
+                    ) : (
+                      <span className="result-pill failed">Unclaimed</span>
+                    )}
+                  </td>
+                  <td>{u.active ? "Active" : "Disabled"}</td>
+                  <td>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        className="button button-secondary"
+                        onClick={() => toggleUserActive(u)}
+                      >
+                        {u.active ? "Disable" : "Enable"}
+                      </button>
+                      <button
+                        className="button button-secondary"
+                        onClick={() => removeTestUser(u.id)}
+                        aria-label={`Remove ${u.name}`}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel view-panel" style={{ marginTop: 14 }}>
         <div className="panel-heading">
           <div>
             <h2>Workspace API keys</h2>

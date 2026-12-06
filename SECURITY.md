@@ -9,12 +9,15 @@
 
 VerbiScope is engineered with defense-in-depth safeguards across the Next.js workspace API, Python FastAPI backend, CLI runner, and GitHub Actions release gate:
 
-### 1. Authentication & Secret Hygiene
+### 1. Authentication, User Sessions & Secret Hygiene
 - **Server-Side Secrets Only**: All private credentials (`VERBISCOPE_API_KEY`, `MODEL_API_KEY`, `POSTGRES_PASSWORD`) are read strictly from server-side environment variables and never exposed to browser bundles.
+- **Per-User Salted `scrypt` Password Hashing**: User accounts created via registration, admin user creation, or one-time test-account claiming hash passwords server-side with unique 16-byte random salts via Node `crypto.scryptSync` and verify hashes in constant time (`crypto.timingSafeEqual`). No hardcoded literal passwords exist in source files.
+- **In-Memory Bearer Sessions & Revocation**: Sign-in (`POST /api/v1/auth/login`), registration (`POST /api/v1/auth/register`), and test-account claim (`POST /api/v1/auth/claim`) issue SHA-256 hashed session tokens stored only in memory in the UI and revoked immediately on sign-out (`POST /api/v1/auth/logout`).
+- **4-Tier Role-Based Access Control (RBAC)**: Authenticated sessions and workspace API keys enforce least-privilege scopes (`viewer` -> `read`, `evaluations:write`, `reviewer` -> `reviews:write`, `admin`) across all `/api/v1/*` endpoints, returning `HTTP 403` on unauthorized mutations and preventing self-assigned `admin` escalation on existing organizations.
 - **Constant-Time Bearer Token Verification**:
   - Python FastAPI (`backend/api/auth/security.py`) uses `hmac.compare_digest` over SHA-256 digests.
   - Next.js API routes (`apps/dashboard/lib/security.ts`) use `crypto.timingSafeEqual` over SHA-256 digests.
-- **Hashed Workspace API Keys & Scoped RBAC**: Keys issued via `POST /api/v1/api-keys` store only their SHA-256 digest (`key_hash`) in server state and strip `key_hash` from all API responses (`toPublicApiKeys`). Administrative mutations (`POST/DELETE /api/v1/api-keys`, `POST/PATCH /api/v1/projects`, `POST/PATCH /api/v1/datasets`) enforce `admin` scope and reject `evaluations:write` tokens with `HTTP 403`.
+- **Hashed Workspace API Keys**: Keys issued via `POST /api/v1/api-keys` store only their SHA-256 digest (`key_hash`) in server state and strip `key_hash`, `password_hash`, and active `sessions` from all public API responses.
 - **Same-Origin Browser Enforcement**: Cross-origin requests to `/api/v1/*` without a valid Bearer token are rejected with `HTTP 401`, and `Sec-Fetch-Site` / `Origin` headers are validated against the active host.
 
 ### 2. Input Validation & Injection Prevention

@@ -3,10 +3,14 @@ import { NextRequest } from "next/server";
 import {
   constantTimeEqualHex,
   hashApiKey,
+  hashPassword,
+  normalizeEmail,
   sanitizeEvaluationCases,
   sanitizeResponsesRecord,
+  StoredSessionIdentity,
   validateThreshold,
   verifyApiAuth,
+  verifyPassword,
 } from "../security";
 
 describe("VerbiScope Security & Input Validation", () => {
@@ -19,6 +23,28 @@ describe("VerbiScope Security & Input Validation", () => {
     expect(constantTimeEqualHex(hashA, hashB)).toBe(true);
     expect(constantTimeEqualHex(hashA, hashC)).toBe(false);
     expect(constantTimeEqualHex(hashA, "short")).toBe(false);
+  });
+
+  test("hashes and verifies passwords with per-user scrypt salts", () => {
+    const pw = "VerbiScope#2026!";
+    const hashA = hashPassword(pw);
+    const hashB = hashPassword(pw);
+
+    expect(hashA.startsWith("scrypt$")).toBe(true);
+    expect(hashA).not.toBe(hashB);
+    expect(verifyPassword(pw, hashA)).toBe(true);
+    expect(verifyPassword(pw, hashB)).toBe(true);
+    expect(verifyPassword("wrong-password", hashA)).toBe(false);
+    expect(verifyPassword(pw, "plaintext-fallback")).toBe(false);
+  });
+
+  test("normalizes valid emails and rejects malformed addresses", () => {
+    expect(normalizeEmail("  ShabbirMia520@Gmail.com ")).toBe(
+      "shabbirmia520@gmail.com"
+    );
+    expect(normalizeEmail("invalid-email")).toBeNull();
+    expect(normalizeEmail("")).toBeNull();
+    expect(normalizeEmail(123)).toBeNull();
   });
 
   test("filters prototype-polluting keys and enforces string response values", () => {
@@ -105,7 +131,7 @@ describe("VerbiScope Security & Input Validation", () => {
     expect(verifyApiAuth(sameOriginReq, [storedHash]).authorized).toBe(true);
   });
 
-  test("enforces evaluations:write vs admin scopes on protected operations", () => {
+  test("enforces evaluations:write vs admin scopes on API keys", () => {
     const evalSecret = "vs_live_eval_only";
     const adminSecret = "vs_live_admin_only";
     const keys = [
@@ -120,9 +146,12 @@ describe("VerbiScope Security & Input Validation", () => {
       },
     });
     expect(verifyApiAuth(evalReq, keys, "evaluations:write").authorized).toBe(true);
-    const denied = verifyApiAuth(evalReq, keys, "admin");
-    expect(denied.authorized).toBe(false);
-    expect(denied.status).toBe(403);
+    const reviewDenied = verifyApiAuth(evalReq, keys, "reviews:write");
+    expect(reviewDenied.authorized).toBe(false);
+    expect(reviewDenied.status).toBe(403);
+    const adminDenied = verifyApiAuth(evalReq, keys, "admin");
+    expect(adminDenied.authorized).toBe(false);
+    expect(adminDenied.status).toBe(403);
 
     const adminReq = new NextRequest("http://localhost:3000/api/v1/api-keys", {
       headers: {
@@ -131,5 +160,86 @@ describe("VerbiScope Security & Input Validation", () => {
       },
     });
     expect(verifyApiAuth(adminReq, keys, "admin").authorized).toBe(true);
+  });
+
+  test("enforces 4-tier session RBAC and rejects expired user sessions", () => {
+    const futureExpiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const pastExpiry = new Date(Date.now() - 60 * 1000).toISOString();
+
+    const viewerToken = "vs_sess_viewer_token";
+    const qaToken = "vs_sess_qa_token";
+    const reviewerToken = "vs_sess_reviewer_token";
+    const adminToken = "vs_sess_admin_token";
+    const expiredToken = "vs_sess_expired_token";
+
+    const sessions: StoredSessionIdentity[] = [
+      {
+        id: "sess-viewer",
+        user_id: "usr-viewer",
+        token_hash: hashApiKey(viewerToken),
+        role: "viewer",
+        expires_at: futureExpiry,
+      },
+      {
+        id: "sess-qa",
+        user_id: "usr-qa",
+        token_hash: hashApiKey(qaToken),
+        role: "evaluations:write",
+        expires_at: futureExpiry,
+      },
+      {
+        id: "sess-reviewer",
+        user_id: "usr-reviewer",
+        token_hash: hashApiKey(reviewerToken),
+        role: "reviewer",
+        expires_at: futureExpiry,
+      },
+      {
+        id: "sess-admin",
+        user_id: "usr-admin",
+        token_hash: hashApiKey(adminToken),
+        role: "admin",
+        expires_at: futureExpiry,
+      },
+      {
+        id: "sess-expired",
+        user_id: "usr-viewer",
+        token_hash: hashApiKey(expiredToken),
+        role: "admin",
+        expires_at: pastExpiry,
+      },
+    ];
+
+    const makeReq = (token: string) =>
+      new NextRequest("http://localhost:3000/api/v1/workspace", {
+        headers: {
+          host: "localhost:3000",
+          authorization: `Bearer ${token}`,
+        },
+      });
+
+    // Viewer: read only
+    expect(verifyApiAuth(makeReq(viewerToken), [], "read", sessions).authorized).toBe(true);
+    expect(verifyApiAuth(makeReq(viewerToken), [], "evaluations:write", sessions).status).toBe(403);
+    expect(verifyApiAuth(makeReq(viewerToken), [], "reviews:write", sessions).status).toBe(403);
+    expect(verifyApiAuth(makeReq(viewerToken), [], "admin", sessions).status).toBe(403);
+
+    // QA Engineer (evaluations:write): read & evaluations, blocked on reviews & admin
+    expect(verifyApiAuth(makeReq(qaToken), [], "evaluations:write", sessions).authorized).toBe(true);
+    expect(verifyApiAuth(makeReq(qaToken), [], "reviews:write", sessions).status).toBe(403);
+    expect(verifyApiAuth(makeReq(qaToken), [], "admin", sessions).status).toBe(403);
+
+    // Native Linguist (reviewer): read, evaluations & reviews, blocked on admin
+    expect(verifyApiAuth(makeReq(reviewerToken), [], "evaluations:write", sessions).authorized).toBe(true);
+    expect(verifyApiAuth(makeReq(reviewerToken), [], "reviews:write", sessions).authorized).toBe(true);
+    expect(verifyApiAuth(makeReq(reviewerToken), [], "admin", sessions).status).toBe(403);
+
+    // Admin: full RBAC
+    expect(verifyApiAuth(makeReq(adminToken), [], "admin", sessions).authorized).toBe(true);
+
+    // Expired token -> 401
+    const expired = verifyApiAuth(makeReq(expiredToken), [], "read", sessions);
+    expect(expired.authorized).toBe(false);
+    expect(expired.status).toBe(401);
   });
 });
